@@ -9,7 +9,7 @@ import { IMPORT_RULES, ruleById } from '../../data/importRules.ts'
 import { CHECK_SOURCES, checklistFor } from '../../data/checklist.ts'
 import { ROADS, roadImg, roadThumb } from '../../data/roads.ts'
 import { catalogueIfLoaded, loadCatalogue, loadPhotos, modelImg, modelThumb, photosIfLoaded, type CarModel, type ModelPhotos, type Photo } from '../../components/ModelFinder.tsx'
-import { Badge, EmptyState, NotFound, SourceLink } from '../../components/ui.tsx'
+import { Badge, EmptyState, NotFound, SourceLink, useTitle } from '../../components/ui.tsx'
 import { useT } from '../../i18n/i18n.ts'
 import { href, navigate } from '../../lib/router.ts'
 import { genName, loadSpecs, specsIfLoaded, rangeText, specText, type Spec } from '../../lib/specs.ts'
@@ -37,6 +37,7 @@ export function ModelPage({ id }: { id: string }) {
   const [pics, setPics] = useState<ModelPhotos>(photosIfLoaded() ?? {})
   const [spec, setSpec] = useState<Spec | undefined>(() => specsIfLoaded()?.[id])
   const [byName, setByName] = useState<Map<string, string>>(new Map())
+  useTitle(m?.n)
 
   useEffect(() => {
     let alive = true

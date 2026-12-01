@@ -48,7 +48,7 @@ export function QuickInput({ value, onChange, onSubmit, placeholder, button, sug
           aria-activedescendant={hi >= 0 ? id + hi : undefined}
           autoComplete="off"
         />
-        <button className="btn primary" disabled={!value.trim() || busy}>
+        <button className="btn primary" disabled={!value.trim() || busy} aria-label={button}>
           {busy ? <LoaderCircle size={17} className="spin" /> : <ArrowRight size={17} />} <span>{button}</span>
         </button>
         {list.length > 0 && (

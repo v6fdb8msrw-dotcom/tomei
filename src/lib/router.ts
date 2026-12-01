@@ -1,9 +1,13 @@
-// Hash-Router (GitHub Pages kennt keine Server-Weiterleitungen). Adressen: #/welt/bereich/id
-// Alte Adressen der Version 1 (#/markets, #/import/rechner …) leiten weiter, damit geteilte Links weiter gehen.
+// Router mit echten Adressen (/tomei/discover/models/…), damit Suchmaschinen jede Seite einzeln finden.
+// In der Claude-App (eine Datei im Rahmen) laufen die Adressen weiter über „#/…“ (__HASH_ROUTER__).
+// Alte Adressen (#/…, Version 1 wie #/markets) leiten auf die neuen weiter, geteilte Links bleiben gültig.
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-export type Route = { path: string[]; raw: string }
+declare const __HASH_ROUTER__: boolean
+export const HASH_MODE: boolean = typeof __HASH_ROUTER__ !== 'undefined' && __HASH_ROUTER__
+
+export type Route = { path: string[]; raw: string; query: URLSearchParams }
 
 const LEGACY: Record<string, string> = {
   home: '',
@@ -15,19 +19,46 @@ const LEGACY: Record<string, string> = {
   parts: 'own/build',
 }
 
-export function parseHash(hash: string): Route {
-  const raw = decodeURIComponent(hash.replace(/^#\/?/, '')).replace(/\/+$/, '')
-  const path = raw ? raw.split('/').filter(Boolean) : []
-  if (path[0] && path[0] in LEGACY) {
-    const rest = path.slice(1)
-    // alter Abschnitt „rechner“ heißt jetzt genauso, „anfrage“ ebenfalls → Anker bleiben erhalten
-    const target = LEGACY[path[0]].split('/').filter(Boolean)
-    return { path: [...target, ...rest], raw }
+/** Basis der Seite, z. B. „/tomei/“ (aus vite base) */
+const BASE = (() => {
+  const b = import.meta.env.BASE_URL || '/'
+  return b.startsWith('/') ? (b.endsWith('/') ? b : b + '/') : '/'
+})()
+
+const safeDecode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
   }
-  return { path, raw }
 }
 
-export const href = (path: string) => '#/' + path.replace(/^\/+/, '')
+/** „discover/search?mk=Toyota“ → Route */
+export function parseRoute(text: string): Route {
+  const [p, q = ''] = text.replace(/^#?\/?/, '').split('?')
+  const raw = safeDecode(p).replace(/\/+$/, '')
+  let path = raw ? raw.split('/').filter(Boolean) : []
+  if (path[0] && path[0] in LEGACY) path = [...LEGACY[path[0]].split('/').filter(Boolean), ...path.slice(1)]
+  const query = new URLSearchParams(q)
+  return { path, raw: path.join('/') + (q ? '?' + q : ''), query }
+}
+/** frühere Funktion für #-Adressen, bleibt für Tests und alte Aufrufe */
+export const parseHash = (hash: string) => parseRoute(hash)
+
+function current(): Route {
+  if (HASH_MODE) return parseRoute(location.hash)
+  // alter #-Link auf der Webseite: einmal auf die echte Adresse umstellen
+  if (/^#\//.test(location.hash)) {
+    const r = parseRoute(location.hash)
+    history.replaceState(null, '', BASE + r.raw)
+    return r
+  }
+  const rel = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\//, '')
+  return parseRoute(rel.replace(/index\.html$/, '') + location.search)
+}
+
+/** Link-Ziel für einen Pfad wie „discover/models/q1234“ (auch mit „?filter=…“) */
+export const href = (path: string) => (HASH_MODE ? '#/' : BASE) + path.replace(/^\/+/, '')
 
 const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -45,38 +76,67 @@ function vtElement(key: string): HTMLElement | undefined {
 // Zurück im Browser: dorthin, wo man vorher in der Liste war
 const scrolls = new Map<string, number>()
 let byLink = false
+const CHANGE = 'tomei:route'
 
-/** Navigieren mit View Transition (Shared-Element-Übergänge per view-transition-name), sonst sofort */
-export function navigate(path: string) {
+/** Navigieren mit View Transition (Shared-Element-Übergänge per view-transition-name), sonst sofort.
+ *  replace: ohne neuen Verlaufseintrag (z. B. Filter ändern) */
+export function navigate(path: string, opts: { replace?: boolean } = {}) {
   const target = href(path)
-  if (location.hash === target) return
-  byLink = true
-  location.hash = target
+  if (HASH_MODE) {
+    if (location.hash === target) return
+    byLink = !opts.replace
+    if (opts.replace) {
+      history.replaceState(null, '', target)
+      dispatchEvent(new Event(CHANGE))
+    } else location.hash = target
+    return
+  }
+  if (location.pathname + location.search === target) return
+  byLink = !opts.replace
+  if (opts.replace) history.replaceState(null, '', target)
+  else history.pushState(null, '', target)
+  dispatchEvent(new Event(CHANGE))
+}
+
+/** interne Links ohne Neuladen öffnen (normale <a href> bleiben für Suchmaschinen und „In neuem Tab“) */
+function interceptLinks(e: MouseEvent) {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  const a = (e.target as Element | null)?.closest?.('a')
+  if (!a || a.target === '_blank' || a.hasAttribute('download')) return
+  const h = a.getAttribute('href') ?? ''
+  if (HASH_MODE) {
+    if (h.startsWith('#/')) byLink = true
+    return
+  }
+  let path: string | null = null
+  if (h.startsWith('#/')) path = h.slice(2)
+  else if (a.origin === location.origin && a.pathname.startsWith(BASE) && !/\.[a-z0-9]{2,5}$/i.test(a.pathname)) path = a.pathname.slice(BASE.length) + a.search
+  if (path === null) return
+  e.preventDefault()
+  navigate(path)
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseHash(location.hash))
+  const [route, setRoute] = useState(current)
   useEffect(() => {
-    let current = parseHash(location.hash)
+    let cur = current()
     let y = scrollY
     const onScroll = () => (y = scrollY)
-    const onClick = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest?.('a[href^="#"]')) byLink = true
-    }
     const on = () => {
-      const next = parseHash(location.hash)
-      const prev = current
-      current = next
+      const next = current()
+      const prev = cur
+      cur = next
+      const samePage = next.path.join('/') === prev.path.join('/')
       scrolls.set(prev.raw, y)
       const top = byLink ? 0 : (scrolls.get(next.raw) ?? 0)
       byLink = false
       const apply = () => {
         flushSync(() => setRoute(next))
-        scrollTo({ top, behavior: 'instant' })
+        if (!samePage) scrollTo({ top, behavior: 'instant' })
       }
       type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> }
       const doc = document as Document & { startViewTransition?: (cb: () => void) => VT }
-      if (!doc.startViewTransition || reduceMotion() || document.hidden) {
+      if (samePage || !doc.startViewTransition || reduceMotion() || document.hidden) {
         apply()
         return
       }
@@ -96,19 +156,21 @@ export function useRoute(): Route {
       vt.finished.catch(quiet).then(() => to?.style.removeProperty('view-transition-name'))
       vt.updateCallbackDone.catch(quiet)
     }
-    addEventListener('hashchange', on)
+    addEventListener(HASH_MODE ? 'hashchange' : 'popstate', on)
+    addEventListener(CHANGE, on)
     addEventListener('scroll', onScroll, { passive: true })
-    document.addEventListener('click', onClick, true)
+    document.addEventListener('click', interceptLinks)
     return () => {
-      removeEventListener('hashchange', on)
+      removeEventListener(HASH_MODE ? 'hashchange' : 'popstate', on)
+      removeEventListener(CHANGE, on)
       removeEventListener('scroll', onScroll)
-      document.removeEventListener('click', onClick, true)
+      document.removeEventListener('click', interceptLinks)
     }
   }, [])
   return route
 }
 
-/** Abschnitt per id anspringen (z. B. #/discover/calculator/rechner) */
+/** Abschnitt per id anspringen (z. B. discover/calculator/rechner) */
 export function useAnchor(anchor: string | undefined) {
   useEffect(() => {
     if (!anchor) return

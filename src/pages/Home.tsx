@@ -6,9 +6,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent }
 import { CLASSICS, PRICE_SOURCE } from '../classics.ts'
 import { BRAND } from '../config/brand.ts'
 import { AGENTS, DEST, agentTotal } from '../data.ts'
-import { COUNTRIES, countryById } from '../data/countries.ts'
+import { countryById } from '../data/countries.ts'
 import { ROADS, ROAD_KINDS, roadImg, roadThumb } from '../data/roads.ts'
-import { GlobeView } from '../components/Globe.tsx'
 import { Badge, EASE, Reveal, StatusPill, VehicleVisual, fmtDate, fmtMoney, img, vehicleTitle } from '../components/ui.tsx'
 import { useT } from '../i18n/i18n.ts'
 import { yen } from '../lib/calc.ts'
@@ -16,7 +15,7 @@ import { useFx } from '../lib/fx.ts'
 import { buildScenarios, range3 } from '../lib/scenarios.ts'
 import { href, navigate } from '../lib/router.ts'
 import { addVehicle, useStore } from '../store/store.ts'
-import { VEHICLE_STATUS, type PassportKind } from '../store/schema.ts'
+import { VEHICLE_STATUS } from '../store/schema.ts'
 import { loadCatalogue, suggest, type CarModel } from '../components/ModelFinder.tsx'
 import { DIR_COUNTRY } from '../data/directory.ts'
 
@@ -51,8 +50,8 @@ function Hero() {
   }, [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (sugg[0]) return navigate('discover/models/' + sugg[0].id)
-    navigate('discover/search')
+    if (sugg[0] && q.trim()) return navigate('discover/models/' + sugg[0].id)
+    navigate('discover/search' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : ''))
   }
   const move = (e: MouseEvent) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -99,6 +98,7 @@ function Hero() {
             {t('home.hero.go')}
           </button>
         </motion.form>
+        <QuickChips />
       </div>
       <motion.div className="hx-stage" onMouseMove={move} initial={{ opacity: 0, y: 30, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.3, duration: 1.1, ease: EASE }}>
         <motion.div className="hx-media" style={{ x: ix, y: iy }}>
@@ -120,6 +120,28 @@ function Hero() {
         </div>
       </motion.div>
     </section>
+  )
+}
+
+// Schnelleinstiege wie bei großen Portalen: ein Tipp, und die Suche ist schon gefiltert
+function QuickChips() {
+  const { tx } = useT()
+  const chips: [string, string][] = [
+    [tx('JDM-Sportwagen', 'JDM sports cars'), 'cc=jp&cl=sports'],
+    [tx('Oldtimer ab 30 Jahre', 'Classics 30+'), 'old=1&foto=1'],
+    [tx('Cabrio & Roadster', 'Convertibles'), 'body=cab&foto=1'],
+    [tx('Mittelmotor', 'Mid-engine'), 'drv=mid'],
+    [tx('Leichtbau bis 1.100 kg', 'Lightweights'), 'kg=1100&foto=1'],
+    [tx('Kombis', 'Estates'), 'body=estate&foto=1'],
+  ]
+  return (
+    <motion.div className="hx-chips" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.7, ease: EASE }}>
+      {chips.map(([l, q]) => (
+        <a key={q} className="hx-chip" href={href('discover/search?' + q)}>
+          {l}
+        </a>
+      ))}
+    </motion.div>
   )
 }
 
@@ -161,43 +183,6 @@ function Worlds() {
           </motion.a>
         ))}
       </div>
-    </section>
-  )
-}
-
-/* 3 ------------------------------------------------------------------ Globus */
-function GlobeSection() {
-  const { t, tx } = useT()
-  const markets = COUNTRIES.filter((c) => c.market).length
-  return (
-    <section className="section hglobe">
-      <div className="hglobe-text">
-        <Reveal>
-          <p className="eyebrow">{t('home.globe.eyebrow')}</p>
-          <h2>
-            {t('home.globe.title')}
-          </h2>
-          <p className="sec-text">{t('home.globe.sub')}</p>
-          <div className="hstats">
-            <div>
-              <b className="mono">{COUNTRIES.length}</b>
-              <span>{tx('Länder im Atlas', 'Countries in the atlas')}</span>
-            </div>
-            <div>
-              <b className="mono">{markets}</b>
-              <span>{tx('Märkte mit Suche', 'Markets with search')}</span>
-            </div>
-            <div>
-              <b className="mono">{ROADS.length}</b>
-              <span>Roads</span>
-            </div>
-          </div>
-          <a className="btn" href={href('drive/atlas')}>
-            Automotive Atlas <ArrowRight size={16} />
-          </a>
-        </Reveal>
-      </div>
-      <GlobeView compact theme="stone" />
     </section>
   )
 }
@@ -446,64 +431,6 @@ function GarageSection() {
   )
 }
 
-/* 8 ------------------------------------------------------------------ Passport */
-// Beispiel-Zeitleiste (Demo, gekennzeichnet), solange der Passport leer ist
-const SAMPLE: { d: string; k: PassportKind; t: { de: string; en: string } }[] = [
-  { d: '2026-03-14', k: 'purchase', t: { de: 'Zuschlag bei einer Auktion in Japan', en: 'Winning bid at an auction in Japan' } },
-  { d: '2026-05-02', k: 'import', t: { de: 'Ankunft in Bremerhaven, verzollt', en: 'Arrived in Bremerhaven, cleared' } },
-  { d: '2026-06-10', k: 'registration', t: { de: 'Vollabnahme und H-Kennzeichen', en: 'Full inspection and historic plate' } },
-  { d: '2026-09-21', k: 'trip', t: { de: 'Großglockner-Hochalpenstraße', en: 'Grossglockner High Alpine Road' } },
-]
-const PKIND: Record<PassportKind, { de: string; en: string }> = {
-  purchase: { de: 'Kauf', en: 'Purchase' },
-  import: { de: 'Import', en: 'Import' },
-  registration: { de: 'Zulassung', en: 'Registration' },
-  service: { de: 'Wartung', en: 'Service' },
-  mod: { de: 'Umbau', en: 'Modification' },
-  trip: { de: 'Fahrt', en: 'Drive' },
-  document: { de: 'Dokument', en: 'Document' },
-  note: { de: 'Notiz', en: 'Note' },
-}
-function PassportSection() {
-  const { t, tx, L, locale } = useT()
-  const entries = useStore((s) => s.passport)
-  const vehicles = useStore((s) => s.vehicles)
-  const real = entries.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4)
-  const v = real[0] ? vehicles.find((x) => x.id === real[0].vehicleId) : undefined
-  return (
-    <section className="section hpass">
-      <div>
-        <Reveal>
-          <p className="eyebrow">{t('home.passport.eyebrow')}</p>
-          <h2>{t('home.passport.title')}</h2>
-          <p className="sec-text">{t('home.passport.sub')}</p>
-          <a className="btn" href={href('own/passport')}>
-            {tx('Passport öffnen', 'Open passport')} <ArrowRight size={16} />
-          </a>
-        </Reveal>
-      </div>
-      <Reveal className="hpass-card">
-        <div className="hpass-top">
-          <span>Automotive Passport</span>
-          {real.length ? <b>{v ? vehicleTitle(v) : ''}</b> : <Badge kind="demo">{tx('Beispiel', 'Example')}</Badge>}
-        </div>
-        <ol className="timeline compact">
-          {(real.length ? real.map((e) => ({ d: e.date, k: e.kind, t: e.title })) : SAMPLE.map((e) => ({ ...e, t: L(e.t) }))).map((e, k) => (
-            <li key={k} className="tl">
-              <span className="tl-date mono">{fmtDate(e.d, locale)}</span>
-              <span className="tl-dot" />
-              <div className="tl-body">
-                <span className="tl-kind">{L(PKIND[e.k])}</span>
-                <b>{e.t}</b>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Reveal>
-    </section>
-  )
-}
-
 /* 9 ------------------------------------------------------------------ Abschluss */
 function Closing() {
   const { t } = useT()
@@ -538,12 +465,10 @@ export function Home() {
     <div className="home">
       <Hero />
       <Worlds />
-      <GlobeSection />
       <DreamCar />
-      <RealCost />
       <Roads />
+      <RealCost />
       <GarageSection />
-      <PassportSection />
       <Closing />
     </div>
   )

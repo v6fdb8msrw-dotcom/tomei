@@ -59,7 +59,7 @@ export function Finds({ defaultTitle = '' }: { defaultTitle?: string }) {
           <span className="f-label">{tx('Preis im Inserat', 'Listing price')} ({cur})</span>
           <input className="input" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} />
         </label>
-        <button className="btn red finds-add" disabled={!amount} onClick={add}>
+        <button className="btn red finds-add" disabled={!amount} onClick={add} aria-label={tx('Merken', 'Save')}>
           <Plus size={18} /> {tx('Merken', 'Save')}
         </button>
       </div>

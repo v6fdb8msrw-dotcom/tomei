@@ -1,9 +1,9 @@
 // Fahrzeugsuche: ein Feld, darunter die Modelle. Ein Klick öffnet das Profil mit Angeboten und Gesamtkosten.
 import { ArrowUpRight, Heart } from 'lucide-react'
-import { useState } from 'react'
 import { MORE_MARKETS } from '../components/PortalQuotes.tsx'
 import { Finds } from '../components/Finds.tsx'
-import { ModelFinder } from '../components/ModelFinder.tsx'
+import { SearchPortal } from '../components/SearchPortal.tsx'
+import { fromQuery } from '../lib/facets.ts'
 import { Details } from '../components/QuickInput.tsx'
 import { PageHead, img } from '../components/ui.tsx'
 import { useT } from '../i18n/i18n.ts'
@@ -11,15 +11,17 @@ import { roadImg } from '../data/roads.ts'
 import { useStore } from '../store/store.ts'
 import { href } from '../lib/router.ts'
 
-export function Markets() {
+export function Markets({ query }: { query: URLSearchParams }) {
   const { tx, d } = useT()
-  const [label, setLabel] = useState('')
+  const f = fromQuery(query)
+  const label = f.q ?? ''
   const saved = useStore((s) => s.vehicles.filter((v) => v.status === 'dream' || v.status === 'watchlist'))
   const [make, ...rest] = label.trim().split(/\s+/)
   const q = { make: make ?? '', model: rest.join(' ') }
   return (
     <>
       <PageHead
+        compact
         eyebrow={tx('Discover · Fahrzeugsuche', 'Discover · Vehicle search')}
         title={
           <>
@@ -31,7 +33,7 @@ export function Markets() {
         images={[img('cars/r34'), img('cars/esprit'), roadImg('stelvio')]}
       />
       <section className="section tight" id="modelle">
-        <ModelFinder onText={setLabel} />
+        <SearchPortal query={f} />
       </section>
       <section className="section narrow search-more">
         {saved.length > 0 && (

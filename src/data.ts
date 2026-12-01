@@ -1,4 +1,5 @@
 import { getState } from './store/store.ts'
+import { navigate } from './lib/router.ts'
 import FX_SNAPSHOT from './data/fx_snapshot.json'
 // Alle Inhalte an einer Stelle: Texte, Links und Bilder lassen sich hier tauschen.
 // [REPLACE] markiert Stellen, an denen eigene Fotos oder Videos hingehören.
@@ -490,5 +491,5 @@ export function sendToCalc(f: Find) {
   } catch {
     /* ohne Speicher öffnet der Rechner leer */
   }
-  location.hash = '/discover/calculator/rechner'
+  navigate('discover/calculator/rechner')
 }

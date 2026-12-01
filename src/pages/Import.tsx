@@ -498,6 +498,7 @@ export function Import() {
                 <span className="adorn">{priceIn === 'ORIG' ? osym : cur}</span>
                 <input
                   inputMode="numeric"
+                  aria-label={O ? tx('Zuschlag / Kaufpreis', 'Hammer / purchase price') : tx('Hammerpreis', 'Hammer price')}
                   value={price === 0 ? '' : int(price)}
                   placeholder="0"
                   onChange={(e) => {

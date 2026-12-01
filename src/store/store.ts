@@ -144,7 +144,20 @@ function sanitizeTrip(t: unknown): Trip | null {
 
 function sanitizeSettings(s: unknown): Settings {
   const o = isObj(s) ? s : {}
-  return { lang: o.lang === 'en' ? 'en' : 'de', homeCountry: str(o.homeCountry, 8) ?? 'de' }
+  const searches = arr(o.searches)
+    .filter(isObj)
+    .map((x) => ({ name: str(x.name, 80) ?? '', f: Object.fromEntries(Object.entries(isObj(x.f) ? x.f : {}).filter(([k, v]) => /^[a-z0-9]{1,8}$/.test(k) && typeof v === 'string').map(([k, v]) => [k, (v as string).slice(0, 60)])) }))
+    .filter((x) => x.name)
+    .slice(0, 20)
+  const compare = arr(o.compare).filter((x): x is string => typeof x === 'string' && x.length < 40).slice(0, 3)
+  return clean({
+    lang: o.lang === 'en' ? 'en' : 'de',
+    homeCountry: str(o.homeCountry, 8) ?? 'de',
+    searches: searches.length ? searches : undefined,
+    compare: compare.length ? compare : undefined,
+    backupAt: str(o.backupAt, 30),
+    backupNag: str(o.backupNag, 30),
+  }) as Settings
 }
 
 /** Bringt beliebige (auch alte oder fremde) Daten in das aktuelle Format. Unbekanntes wird verworfen. */
@@ -385,4 +398,10 @@ export function downloadFile(name: string, content: string, type = 'application/
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+/** Sicherung als Datei speichern und das Datum merken (für die Erinnerung) */
+export function saveBackup() {
+  downloadFile(`${BRAND.ascii.toLowerCase()}-sicherung-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(makeBackup(getState()), null, 2))
+  setSettings({ backupAt: new Date().toISOString() })
 }

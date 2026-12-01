@@ -1,5 +1,6 @@
 // Service: Kaufen, verschiffen, zulassen als ein Paket. TŌMEI tritt als Vermittler auf (neutral, Partner folgt).
 // Preisrahmen aus dem Import-Rechner (Deutschland), Anfrage als vorausgefüllte E-Mail oder zum Kopieren.
+import { href } from '../lib/router.ts'
 import { Badge } from '../components/ui.tsx'
 import { Anchor, Check, ClipboardCopy, FileSearch, Gavel, Mail, ShieldCheck, Ship, Truck, Wrench } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -104,7 +105,7 @@ export function Service() {
             <p className="cars-note">
               <Badge kind="demo">{tx('In Vorbereitung', 'Coming soon')}</Badge> {tx('Den Service gibt es noch nicht. Die Anfrage lässt sich vorbereiten und kopieren, aber noch an niemanden senden.', 'This service does not exist yet. You can prepare and copy a request, but not send it to anyone yet.')}
             </p>
-            <a className="btn red" href="#/discover/service/anfrage">
+            <a className="btn red" href={href('discover/service/anfrage')}>
               {tx('Anfrage starten', 'Start request')}
             </a>
           </Reveal>
@@ -163,7 +164,7 @@ export function Service() {
             <span>{tx('Bis vor die Tür, ca.', 'Landed, approx.')}</span>
             <b>{money(cost.landed, 'EUR')}</b>
           </motion.div>
-          <a className="link" href="#/discover/calculator/rechner">
+          <a className="link" href={href('discover/calculator/rechner')}>
             {tx('Genauer rechnen im Import-Rechner', 'Calculate in detail in the import calculator')}
           </a>
         </div>

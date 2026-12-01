@@ -69,7 +69,7 @@ export async function tripCode(t: Trip): Promise<{ code: string; trackCut: boole
 }
 
 /** Öffentliche Adresse, auch wenn die Seite gerade in der Claude-App läuft */
-export const shareUrl = (code: string) => BRAND.url + '#/share/' + code
+export const shareUrl = (code: string) => BRAND.url + 'share?c=' + code
 
 /** Link über das Teilen-Menü des Geräts, sonst in die Zwischenablage. Ergebnis: 'shared' | 'copied' | 'shown' */
 export async function offerLink(url: string, title: string): Promise<'shared' | 'copied' | 'shown'> {

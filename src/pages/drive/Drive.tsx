@@ -8,7 +8,7 @@ import { ROADS, ROAD_KINDS, ROADS_RETRIEVED, roadImg, roadThumb, type Road } fro
 import { GlobeView } from '../../components/Globe.tsx'
 import { ProviderGrid } from '../../components/motion.tsx'
 import { WorldHub } from '../../components/WorldHub.tsx'
-import { Badge, EASE, Note, NotFound, PageHead, SourceLink, img } from '../../components/ui.tsx'
+import { Badge, EASE, Note, NotFound, PageHead, SourceLink, img, useTitle } from '../../components/ui.tsx'
 import { useT } from '../../i18n/i18n.ts'
 import { mapsDirections, osmDirections, pathKm, toGpx } from '../../lib/gpx.ts'
 import { href, navigate } from '../../lib/router.ts'
@@ -136,6 +136,7 @@ export function RoadDetail({ id }: { id: string }) {
   const { L, tx, d, locale } = useT()
   const r = ROADS.find((x) => x.id === id)
   const trips = useStore((s) => s.trips.filter((t) => t.roadId === id))
+  useTitle(r?.name)
   if (!r) return <NotFound />
   const c = countryById(r.country)!
   const crow = pathKm(r.waypoints)

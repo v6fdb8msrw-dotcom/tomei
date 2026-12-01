@@ -120,7 +120,19 @@ export type Trip = {
 }
 
 export type Lang = 'de' | 'en'
-export type Settings = { lang: Lang; homeCountry: string }
+/** Gespeicherte Suche: Name und Filter (Schlüssel/Wert wie in der Adresse) */
+export type SavedSearch = { name: string; f: Record<string, string> }
+export type Settings = {
+  lang: Lang
+  homeCountry: string
+  /** gespeicherte Suchen der Fahrzeugsuche */
+  searches?: SavedSearch[]
+  /** Modelle im Vergleich (Katalog-IDs, höchstens 3) */
+  compare?: string[]
+  /** letzte Sicherung (ISO-Datum) und wann zuletzt daran erinnert wurde */
+  backupAt?: string
+  backupNag?: string
+}
 
 export type StoreData = {
   version: typeof SCHEMA_VERSION

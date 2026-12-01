@@ -1,4 +1,4 @@
-import { Compass, Car, Globe2, House, Languages, Warehouse } from 'lucide-react'
+import { Compass, Car, Globe2, House, Languages, Search, Warehouse } from 'lucide-react'
 import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BRAND } from './config/brand.ts'
@@ -7,6 +7,9 @@ import { href, useAnchor, useRoute } from './lib/router.ts'
 import { useStore } from './store/store.ts'
 import { ErrorBoundary, NotFound, SubNav, type SubItem } from './components/ui.tsx'
 import { Home } from './pages/Home.tsx'
+import { IntroGate } from './components/Intro.tsx'
+import { CommandPalette, showPalette } from './components/CommandPalette.tsx'
+import { BackupNudge } from './components/BackupNudge.tsx'
 
 // Alles außer der Startseite erst bei Bedarf laden (kleineres Hauptbündel)
 const named = <K extends string>(load: () => Promise<Record<K, unknown>>, key: K) =>
@@ -19,12 +22,14 @@ const Markets = named(() => import('./pages/Markets.tsx'), 'Markets')
 const Service = named(() => import('./pages/Service.tsx'), 'Service')
 const Rent = named(() => import('./pages/Rent.tsx'), 'Rent')
 const DataPage = named(() => import('./pages/DataPage.tsx'), 'DataPage')
+const Licenses = named(() => import('./pages/Licenses.tsx'), 'Licenses')
 const Legal = named(() => import('./pages/Legal.tsx'), 'Legal')
 const SharePage = named(() => import('./pages/SharePage.tsx'), 'SharePage')
 const Events = named(() => import('./pages/drive/Events.tsx'), 'Events')
 const PartsPage = named(() => import('./pages/Parts.tsx'), 'PartsPage')
 const modelPage = () => import('./pages/discover/ModelPage.tsx')
 const ModelPage = named(modelPage, 'ModelPage')
+const ComparePage = named(() => import('./pages/discover/Compare.tsx'), 'ComparePage')
 const MatchPage = named(() => import('./pages/discover/Match.tsx'), 'MatchPage')
 const RulesPage = named(() => import('./pages/discover/Rules.tsx'), 'RulesPage')
 const DiscoverHub = named(discover, 'DiscoverHub')
@@ -86,15 +91,17 @@ function useSub(world: World): SubItem[] {
   ]
 }
 
-function Page({ path }: { path: string[] }): ReactNode {
+function Page({ path, query }: { path: string[]; query: URLSearchParams }): ReactNode {
   const [w, sub, id] = path
   if (!w) return <Home />
   if (w === 'data' && !sub) return <DataPage />
-  if (w === 'share' && sub) return <SharePage code={sub} />
+  if (w === 'licenses' && !sub) return <Licenses />
+  if (w === 'share' && (sub || query.get('c'))) return <SharePage code={sub ?? query.get('c')!} />
   if ((w === 'privacy' || w === 'imprint') && !sub) return <Legal kind={w} />
   if (w === 'discover') {
     if (!sub) return <DiscoverHub />
-    if (sub === 'search') return <Markets />
+    if (sub === 'search') return <Markets query={query} />
+    if (sub === 'compare') return <ComparePage />
     if (sub === 'auctions') return <Auctions />
     if (sub === 'partners') return <Partners />
     if (sub === 'calculator') return <Import />
@@ -144,9 +151,12 @@ export default function App() {
   useAnchor(anchorOf(route.path))
 
   useEffect(() => {
-    const names: Record<string, string> = { discover: 'Discover', drive: 'Drive', own: 'Own', data: t('nav.data'), privacy: lang === 'en' ? 'Privacy' : 'Datenschutz', imprint: lang === 'en' ? 'Imprint' : 'Impressum', share: lang === 'en' ? 'Shared' : 'Geteilt' }
-    document.title = route.path[0] ? `${names[route.path[0]] ?? '404'} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.claim}`
-  }, [route.path, t, lang])
+    const names: Record<string, string> = { discover: 'Discover', drive: 'Drive', own: 'Own', data: t('nav.data'), privacy: lang === 'en' ? 'Privacy' : 'Datenschutz', imprint: lang === 'en' ? 'Imprint' : 'Impressum', licenses: lang === 'en' ? 'Licences' : 'Lizenzen', share: lang === 'en' ? 'Shared' : 'Geteilt' }
+    if (['models', 'roads', 'atlas'].includes(route.path[1]) && route.path[2]) return // Detailseite setzt ihren Titel selbst
+    const sub = route.path[1] ? subItems.find((x) => x.to === route.path[0] + '/' + route.path[1])?.label : undefined
+    document.title = route.path[0] ? `${sub ?? names[route.path[0]] ?? '404'} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.claim}`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.path, t, lang, world])
 
   const top = [
     { id: 'discover', label: t('nav.discover'), icon: Compass },
@@ -156,11 +166,14 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <IntroGate />
+      <CommandPalette />
+      <BackupNudge />
       <a className="skip" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
         {lang === 'en' ? 'Skip to content' : 'Zum Inhalt'}
       </a>
       <header className="nav">
-        <a className="brand" href="#/" aria-label={BRAND.name + ' Start'}>
+        <a className="brand" href={href('')} aria-label={BRAND.name + ' Start'}>
           {BRAND.name}
           <i />
         </a>
@@ -173,10 +186,15 @@ export default function App() {
           ))}
         </nav>
         <div className="nav-tools">
+          <button className="nav-search" onClick={showPalette} aria-label={lang === 'en' ? 'Search (⌘K)' : 'Suchen (⌘K)'} title={lang === 'en' ? 'Search (⌘K)' : 'Suchen (⌘K)'}>
+            <Search size={16} />
+            <span>{lang === 'en' ? 'Search' : 'Suchen'}</span>
+            <kbd>⌘K</kbd>
+          </button>
           <button className="nav-lang" onClick={() => setLang(lang === 'de' ? 'en' : 'de')} title={t('nav.lang')} aria-label={t('nav.lang')}>
             <Languages size={16} /> {lang === 'de' ? 'EN' : 'DE'}
           </button>
-          <a className="nav-garage" href="#/own/garage" title={t('nav.garage')}>
+          <a className="nav-garage" href={href('own/garage')} title={t('nav.garage')}>
             <Warehouse size={17} />
             <span>{t('nav.garage')}</span>
             {count > 0 && <b>{count}</b>}
@@ -190,14 +208,14 @@ export default function App() {
       <main id="main" tabIndex={-1} className={'page w-' + (world ?? (route.path[0] ? 'other' : 'home'))}>
         <ErrorBoundary resetKey={route.raw}>
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
-            <Page path={route.path} />
+            <Page path={route.path} query={route.query} />
           </Suspense>
         </ErrorBoundary>
       </main>
 
       <footer className="footer">
         <div className="footer-top">
-          <a className="brand" href="#/">
+          <a className="brand" href={href('')}>
             {BRAND.name}
             <i />
           </a>
@@ -206,34 +224,35 @@ export default function App() {
         <div className="footer-cols">
           <nav>
             <b>Discover</b>
-            <a href="#/discover/search">{lang === 'en' ? 'Vehicle search' : 'Fahrzeugsuche'}</a>
-            <a href="#/discover/match">{lang === 'en' ? 'Car matcher' : 'Autofinder'}</a>
-            <a href="#/discover/auctions">{lang === 'en' ? 'Auction houses' : 'Auktionshäuser'}</a>
-            <a href="#/discover/partners">{lang === 'en' ? 'Import partners' : 'Import-Partner'}</a>
-            <a href="#/discover/calculator">{lang === 'en' ? 'Import calculator' : 'Importrechner'}</a>
+            <a href={href('discover/search')}>{lang === 'en' ? 'Vehicle search' : 'Fahrzeugsuche'}</a>
+            <a href={href('discover/match')}>{lang === 'en' ? 'Car matcher' : 'Autofinder'}</a>
+            <a href={href('discover/auctions')}>{lang === 'en' ? 'Auction houses' : 'Auktionshäuser'}</a>
+            <a href={href('discover/partners')}>{lang === 'en' ? 'Import partners' : 'Import-Partner'}</a>
+            <a href={href('discover/calculator')}>{lang === 'en' ? 'Import calculator' : 'Importrechner'}</a>
           </nav>
           <nav>
             <b>Drive</b>
-            <a href="#/drive/roads">Roads</a>
-            <a href="#/drive/builder">Roadtrip-Builder</a>
-            <a href="#/drive/atlas">Automotive Atlas</a>
-            <a href="#/drive/rent">{lang === 'en' ? 'Rent' : 'Mieten'}</a>
+            <a href={href('drive/roads')}>Roads</a>
+            <a href={href('drive/builder')}>Roadtrip-Builder</a>
+            <a href={href('drive/atlas')}>Automotive Atlas</a>
+            <a href={href('drive/rent')}>{lang === 'en' ? 'Rent' : 'Mieten'}</a>
           </nav>
           <nav>
             <b>Own</b>
-            <a href="#/own/garage">Garage</a>
-            <a href="#/own/simulator">{lang === 'en' ? 'Ownership simulator' : 'Unterhalt'}</a>
-            <a href="#/own/parts">{lang === 'en' ? 'Workshops' : 'Werkstätten'}</a>
-            <a href="#/own/maintenance">{lang === 'en' ? 'Maintenance' : 'Wartung'}</a>
-            <a href="#/own/passport">Passport</a>
+            <a href={href('own/garage')}>Garage</a>
+            <a href={href('own/simulator')}>{lang === 'en' ? 'Ownership simulator' : 'Unterhalt'}</a>
+            <a href={href('own/parts')}>{lang === 'en' ? 'Workshops' : 'Werkstätten'}</a>
+            <a href={href('own/maintenance')}>{lang === 'en' ? 'Maintenance' : 'Wartung'}</a>
+            <a href={href('own/passport')}>Passport</a>
           </nav>
           <nav>
             <b>{BRAND.name}</b>
-            <a href="#/data">{t('nav.data')}</a>
-            <a href="#/privacy">{lang === 'en' ? 'Privacy' : 'Datenschutz'}</a>
-            <a href="#/imprint">{lang === 'en' ? 'Imprint' : 'Impressum'}</a>
-            <a href={BRAND.repo + '/blob/main/DATA_SOURCES.md'} target="_blank" rel="noopener noreferrer">
-              {t('footer.sources')}
+            <a href={href('data')}>{t('nav.data')}</a>
+            <a href={href('privacy')}>{lang === 'en' ? 'Privacy' : 'Datenschutz'}</a>
+            <a href={href('imprint')}>{lang === 'en' ? 'Imprint' : 'Impressum'}</a>
+            <a href={href('licenses')}>{lang === 'en' ? 'Licences & sources' : 'Lizenzen & Quellen'}</a>
+            <a href={BRAND.repo + '/issues/new'} target="_blank" rel="noopener noreferrer">
+              {lang === 'en' ? 'Report a problem' : 'Fehler melden'}
             </a>
             <button className="link-btn" onClick={() => setLang(lang === 'de' ? 'en' : 'de')}>
               {t('nav.lang')}
@@ -247,7 +266,7 @@ export default function App() {
       </footer>
 
       <nav className="bottom-tabs" aria-label="Navigation">
-        <a href="#/" className={!route.path[0] ? 'on' : ''}>
+        <a href={href('')} className={!route.path[0] ? 'on' : ''}>
           <House size={20} />
           <span>{t('nav.home')}</span>
         </a>
@@ -257,7 +276,7 @@ export default function App() {
             <span>{x.label}</span>
           </a>
         ))}
-        <a href="#/own/garage" className={activeSub === 'own/garage' ? 'on' : ''}>
+        <a href={href('own/garage')} className={activeSub === 'own/garage' ? 'on' : ''}>
           <Warehouse size={20} />
           <span>{t('nav.garage')}</span>
         </a>

@@ -2,6 +2,7 @@
 import { AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, Info, RefreshCw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { BRAND } from '../config/brand.ts'
 import { translate, useT, type TKey } from '../i18n/i18n.ts'
 import { modelImg, modelThumb } from '../lib/modelimg.ts'
 import { href } from '../lib/router.ts'
@@ -17,7 +18,8 @@ export const small = (src: string) => src.replace(/(?<!-s)\.webp$/, '-s.webp')
 const HEAD_DEFAULTS = ['roads/shimanami', 'roads/atlantic', 'roads/glockner', 'roads/izu', 'fuji-lakes']
 
 /** Kopf einer Unterseite: Vollbild-Foto (oder Slideshow) mit großer Aussage darüber */
-export function PageHead({ eyebrow, title, sub, back, children, image, images, vt }: { eyebrow: string; title: ReactNode; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode; image?: string; images?: string[]; vt?: string }) {
+/** compact: flacher Kopf für Werkzeugseiten (Suche, Vergleich, Rechner), damit das Werkzeug sofort sichtbar ist */
+export function PageHead({ eyebrow, title, sub, back, children, image, images, vt, compact }: { eyebrow: string; title: ReactNode; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode; image?: string; images?: string[]; vt?: string; compact?: boolean }) {
   const list = images?.length ? images : [image ?? img(HEAD_DEFAULTS[[...eyebrow].reduce((a, c) => a + c.charCodeAt(0), 0) % HEAD_DEFAULTS.length])]
   const [i, setI] = useState(0)
   useEffect(() => {
@@ -26,7 +28,7 @@ export function PageHead({ eyebrow, title, sub, back, children, image, images, v
     return () => clearInterval(tm)
   }, [list.length])
   return (
-    <header className="phead with-img">
+    <header className={'phead with-img' + (compact ? ' compact' : '')}>
       <div className="phead-img" data-vt={vt}>
         <AnimatePresence initial={false}>
           <motion.img key={list[i]} src={list[i]} alt="" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }} />
@@ -175,7 +177,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
             <button className="btn primary" onClick={() => location.reload()}>
               <RefreshCw size={16} /> {tr('error.reload')}
             </button>
-            <a className="btn" href="#/">
+            <a className="btn" href={href('')}>
               {tr('nf.home')}
             </a>
           </div>
@@ -197,13 +199,13 @@ export function NotFound() {
         <h1>{t('nf.title')}</h1>
         <p>{t('nf.text')}</p>
         <div className="row gap">
-          <a className="btn primary" href="#/">
+          <a className="btn primary" href={href('')}>
             {t('nf.home')} <ArrowRight size={16} />
           </a>
-          <a className="btn" href="#/drive/roads">
+          <a className="btn" href={href('drive/roads')}>
             Roads
           </a>
-          <a className="btn" href="#/own/garage">
+          <a className="btn" href={href('own/garage')}>
             Garage
           </a>
         </div>
@@ -270,3 +272,10 @@ export function VehicleVisual({ v, big }: { v: Vehicle; big?: boolean }) {
   )
 }
 
+
+/** Seitentitel für Detailseiten (Modell, Straße, Land); Bereiche setzt App.tsx */
+export function useTitle(name: string | undefined) {
+  useEffect(() => {
+    if (name) document.title = `${name} · ${BRAND.name}`
+  }, [name])
+}

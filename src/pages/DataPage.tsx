@@ -3,7 +3,7 @@ import { Download, FileUp, ShieldCheck, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { BRAND } from '../config/brand.ts'
 import { Note, PageHead } from '../components/ui.tsx'
-import { downloadFile, getState, isStorageOk, makeBackup, mergeStores, parseBackup, replaceAll, wipeAll, useStore, STORE_KEY } from '../store/store.ts'
+import { getState, isStorageOk, mergeStores, saveBackup, parseBackup, replaceAll, wipeAll, useStore, STORE_KEY } from '../store/store.ts'
 import { SCHEMA_VERSION } from '../store/schema.ts'
 import { useT } from '../i18n/i18n.ts'
 import { setHome } from '../lib/home.ts'
@@ -55,7 +55,7 @@ export function DataPage() {
         <div className="gcard">
           <h3>{tx('Sichern', 'Back up')}</h3>
           <p>{tx('Eine JSON-Datei mit allem: Garage, Wartung, Passport, Roadtrips und Einstellungen.', 'One JSON file with everything: garage, maintenance, passport, road trips and settings.')}</p>
-          <button className="btn primary" onClick={() => downloadFile(`${BRAND.ascii.toLowerCase()}-sicherung-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(makeBackup(getState()), null, 2))}>
+          <button className="btn primary" onClick={saveBackup}>
             <Download size={16} /> {tx('Sicherung herunterladen', 'Download backup')}
           </button>
         </div>
