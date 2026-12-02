@@ -1,0 +1,21 @@
+{
+  "name": "TŌMEI · Beyond the Drive",
+  "short_name": "TŌMEI",
+  "description": "Autos weltweit finden, ehrlich durchrechnen, Straßen erleben und das eigene Auto dokumentieren. Kostenlos, ohne Konto.",
+  "lang": "de",
+  "start_url": "/tomei/",
+  "scope": "/tomei/",
+  "display": "standalone",
+  "background_color": "#F4F2ED",
+  "theme_color": "#F4F2ED",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Fahrzeugsuche", "url": "/tomei/discover/search", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Garage", "url": "/tomei/own/garage", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Traumstraßen", "url": "/tomei/drive/roads", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
