@@ -238,3 +238,15 @@ main.w-import > section.section:nth-of-type(4n+2) { background-color: var(--band
 .frail-text b { font-family: var(--display); font-size: 21px; letter-spacing: -.02em; line-height: 1.1; }
 .frail-text span { font-size: 13.5px; line-height: 1.35; opacity: .9; }
 @media (max-width: 760px) { .frail-arrows { display: none; } .frail-row { grid-auto-columns: 58%; margin-right: -16px; padding-right: 16px; } }
+
+/* Straßen auf der Startseite: nur Wischen/Pfeile, kein Mitlaufen beim Runterscrollen */
+.hroads { margin-top: 40px; }
+.hroads-tools { display: flex; gap: 8px; align-items: center; }
+.hroads-tools .icon-btn { width: 42px; height: 42px; background: rgb(255 255 255 / 12%); color: #fff; }
+.hroads-tools .icon-btn:hover { background: rgb(255 255 255 / 22%); }
+.hroads-track { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 8px; overscroll-behavior-x: contain; }
+.hroads-track::-webkit-scrollbar { display: none; }
+.hroads-track .hroad { scroll-snap-align: start; }
+@media (max-width: 760px) { .hroads-tools .icon-btn { display: none; } }
+.hroads-track { scroll-snap-type: x proximity; scroll-padding-inline: max(24px, calc((100% - 1180px) / 2)); }
+@media (max-width: 760px) { .hroads-track { scroll-padding-inline: 16px; } }

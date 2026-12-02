@@ -1,21 +1,13 @@
-// Startseite „Beyond the Drive“ in neun Sektionen:
-// 1 Hero · 2 Drei Welten · 3 Globus · 4 Dream Car · 5 Real Cost · 6 Roads (filmisch, dunkel) · 7 Garage · 8 Passport · 9 Abschluss
-import { ArrowRight, Check, Plus, Search } from 'lucide-react'
-import { AnimatePresence, motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react'
+// Startseite, bewusst knapp: 1 Suche · 2 alle Funktionen als Bildreihe · 3 Straßen zum Wischen · 4 Abschluss
+import { ArrowLeft, ArrowRight, Search } from 'lucide-react'
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { CLASSICS, PRICE_SOURCE } from '../classics.ts'
 import { BRAND } from '../config/brand.ts'
-import { AGENTS, DEST, agentTotal } from '../data.ts'
 import { countryById } from '../data/countries.ts'
 import { ROADS, ROAD_KINDS, roadImg, roadThumb } from '../data/roads.ts'
-import { Badge, EASE, Reveal, StatusPill, VehicleVisual, fmtDate, fmtMoney, img, vehicleTitle } from '../components/ui.tsx'
+import { EASE, Reveal, img } from '../components/ui.tsx'
 import { useT } from '../i18n/i18n.ts'
-import { yen } from '../lib/calc.ts'
-import { useFx } from '../lib/fx.ts'
-import { buildScenarios, range3 } from '../lib/scenarios.ts'
 import { href, navigate } from '../lib/router.ts'
-import { addVehicle, useStore } from '../store/store.ts'
-import { VEHICLE_STATUS } from '../store/schema.ts'
 import { loadCatalogue, suggest, type CarModel } from '../components/ModelFinder.tsx'
 import { DIR_COUNTRY } from '../data/directory.ts'
 import { FeatureRail } from '../components/FeatureRail.tsx'
@@ -146,211 +138,34 @@ function QuickChips() {
   )
 }
 
-/* 2 ------------------------------------------------------------------ Drei Welten */
-function Worlds() {
-  const { t, tx } = useT()
-  const worlds = [
-    { id: 'discover', n: '01', img: img('cars/fd'), items: [tx('Über 1.100 Modelle mit Filtern', 'Over 1,100 models with filters'), tx('Fotos, Technik, Angebote weltweit', 'Photos, specs, listings worldwide'), tx('Vergleichen und merken', 'Compare and save')] },
-    { id: 'import', n: '02', img: img('import-port'), items: [tx('Kosten bis vor die Tür', 'Cost to your door'), tx('Regeln mit amtlicher Quelle', 'Rules with official sources'), tx('Partner, Auktionen, Checkliste', 'Partners, auctions, checklist')] },
-    { id: 'drive', n: '03', img: roadImg('stelvio'), items: [tx(`${ROADS.length} Straßen mit 3D-Karte`, `${ROADS.length} roads with 3D maps`), tx('Roadtrips passend zum Auto', 'Road trips to suit your car'), tx('Events und Autoländer', 'Events and car countries')] },
-    { id: 'own', n: '04', img: img('fuji-lakes'), items: [tx('Garage vom Traum bis Verkauf', 'Garage from dream to sale'), tx('Kosten, Umbauten, Wartung', 'Costs, mods, maintenance'), tx('Passport und Werkstätten', 'Passport and workshops')] },
-  ] as const
-  return (
-    <section className="section">
-      <Reveal className="sec-head">
-        <p className="eyebrow">{t('home.worlds.eyebrow')}</p>
-        <h2>
-          {t('home.worlds.title')} <em>{t('home.worlds.sub')}</em>
-        </h2>
-      </Reveal>
-      <div className="worlds">
-        {worlds.map((w, k) => (
-          <motion.a key={w.id} href={href(w.id)} className="world" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.8, delay: k * 0.08, ease: EASE }}>
-            <div className="world-img">
-              <img src={w.img} alt="" loading="lazy" />
-              <span className="world-n">{w.n}</span>
-            </div>
-            <div className="world-body">
-              <h3>{t(`world.${w.id}.title`)}</h3>
-              <p className="world-lead">{t(`world.${w.id}.lead`)}</p>
-              <ul>
-                {w.items.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-              <span className="world-go">
-                {t('common.open')} <ArrowRight size={16} />
-              </span>
-            </div>
-          </motion.a>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-/* 4 ------------------------------------------------------------------ Dream Car */
-// Vier Kontinente: Japan, USA, England, Australien
-const DREAM = [
-  { id: 'r34', image: 'cars/r34' },
-  { id: 'mustang', image: 'cars/mustang' },
-  { id: 'esprit', image: 'cars/esprit' },
-  { id: 'monaro', image: 'cars/monaro' },
-]
-function DreamCar() {
-  const { t, tx, locale, d } = useT()
-  const vehicles = useStore((s) => s.vehicles)
-  const cars = DREAM.map((d) => ({ ...d, c: CLASSICS.find((x) => x.id === d.id)! })).filter((d) => d.c)
-  return (
-    <section className="section">
-      <Reveal className="sec-head">
-        <p className="eyebrow">{t('home.dream.eyebrow')}</p>
-        <h2>
-          {t('home.dream.title')}
-        </h2>
-        <p className="sec-text">{t('home.dream.sub')}</p>
-      </Reveal>
-      <div className="dream">
-        {cars.map(({ c, image }, k) => {
-          const have = vehicles.find((v) => v.make === c.q.make && v.model === c.name.replace(c.q.make + ' ', '') && v.chassis === c.chassis)
-          return (
-            <motion.article key={c.id} className="dcard" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.7, delay: k * 0.06, ease: EASE }}>
-              <div className="dcard-img">
-                <img src={img(image)} alt={c.name} loading="lazy" />
-              </div>
-              <div className="dcard-body">
-                <span className="dcard-meta">
-                  {c.chassis} · {c.from}–{c.to}
-                </span>
-                <h3>{c.name}</h3>
-                <p>{d(c.why)}</p>
-                {c.price ? (
-                  <p className="dcard-price">
-                    <b className="mono">{c.price.jp.toLocaleString(locale, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })}</b>
-                    <span>{tx('Median Angebotspreis Japan', 'Median asking price Japan')}{c.price.n ? tx(`, ${c.price.n} Inserate`, `, ${c.price.n} listings`) : ''}</span>
-                    {c.price.note && <small>{d(c.price.note)}</small>}
-                  </p>
-                ) : (
-                  <p className="dcard-price muted">{tx('Kein freier Marktpreis', 'No open market price')}</p>
-                )}
-                {have ? (
-                  <a className="btn small" href={href('own/garage/' + have.id)}>
-                    <Check size={14} /> {tx('In deiner Garage', 'In your garage')}
-                  </a>
-                ) : (
-                  <button
-                    className="btn small primary"
-                    onClick={() => addVehicle({ make: c.q.make, model: c.name.replace(c.q.make + ' ', ''), chassis: c.chassis, status: 'dream', market: 'jp', image, source: 'home' })}
-                  >
-                    <Plus size={14} /> {tx('Als Traum merken', 'Save as dream')}
-                  </button>
-                )}
-              </div>
-            </motion.article>
-          )
-        })}
-      </div>
-      <p className="muted small">
-        {tx('Preise', 'Prices')}: <a href={PRICE_SOURCE.url} target="_blank" rel="noopener noreferrer">{PRICE_SOURCE.name} Market Trends</a> ({PRICE_SOURCE.licence}), {tx(`abgelesen am ${PRICE_SOURCE.date}. Angebotspreise, keine Verkaufspreise. Fotos: Unsplash; Mustang: Coolalabright (CC BY 4.0), Esprit: MrWalkr (CC BY-SA 4.0), Monaro: Jeremy from Sydney (CC BY 2.0), alle Wikimedia Commons.`, `read on ${PRICE_SOURCE.date}. Asking prices, not sale prices. Photos: Unsplash; Mustang: Coolalabright (CC BY 4.0), Esprit: MrWalkr (CC BY-SA 4.0), Monaro: Jeremy from Sydney (CC BY 2.0), all Wikimedia Commons.`)}
-      </p>
-    </section>
-  )
-}
-
-/* 5 ------------------------------------------------------------------ Real Cost */
-function RealCost() {
-  const { t, tx, locale } = useT()
-  const { rates, live } = useFx()
-  const [hammer, setHammer] = useState(4000000)
-  const d = DEST.DE
-  const eur = rates.EUR
-  const s = useMemo(() => {
-    const totals = AGENTS.map((a) => agentTotal(a, hammer)).filter((x): x is number => x !== null).map((x) => x * eur)
-    const or = range3(totals)
-    return buildScenarios({
-      base: { vehicle: hammer * eur, japanFees: or.expected, freight: d.freight.roro, insureOn: true, insurePct: 1.5, dutyPct: d.duty, vatPct: d.vat, fees: d.fees },
-      originFees: or,
-      freight: { low: d.freight.roro, expected: d.freight.roro, high: d.freight.container },
-      fxBandPct: 5,
-      worstReservePct: 10,
-      custom: { fxPct: 0, reservePct: 0, originFees: or.expected, freight: d.freight.roro },
-    })
-  }, [hammer, eur, d])
-  const max = s.worst.total
-  const rows = [
-    { k: 'best', l: 'Best Case', v: s.best.total },
-    { k: 'expected', l: 'Expected', v: s.expected.total },
-    { k: 'worst', l: 'Worst Case', v: s.worst.total },
-  ]
-  return (
-    <section className="section rc">
-      <div className="rc-text">
-        <Reveal>
-          <p className="eyebrow">{t('home.cost.eyebrow')}</p>
-          <h2>{t('home.cost.title')}</h2>
-          <p className="sec-text">{t('home.cost.sub')}</p>
-          <a className="btn primary" href={href('discover/calculator')}>
-            {tx('Importrechner öffnen', 'Open import calculator')} <ArrowRight size={16} />
-          </a>
-        </Reveal>
-      </div>
-      <Reveal className="rc-card gcard">
-        <label className="rc-slider">
-          <span className="f-label">{tx('Zuschlag in Japan', 'Hammer price in Japan')}</span>
-          <b className="mono">{yen(hammer)}</b>
-          <input type="range" min={500000} max={15000000} step={100000} value={hammer} onChange={(e) => setHammer(Number(e.target.value))} aria-label={tx('Zuschlag in Yen', 'Hammer price in yen')} />
-          <span className="muted small">
-            ≈ {fmtMoney(hammer * eur, 'EUR', locale)} · {live ? tx(`EZB-Kurs vom ${fmtDate(live.date, locale)}`, `ECB rate of ${fmtDate(live.date, locale)}`) : tx('Ersatzkurs', 'Fallback rate')}
-          </span>
-        </label>
-        <div className="rc-bars">
-          {rows.map((r) => (
-            <div key={r.k} className={'rc-row k-' + r.k}>
-              <span>{r.l}</span>
-              <span className="rc-bar">
-                <motion.i initial={false} animate={{ width: (r.v / max) * 100 + '%' }} transition={{ duration: 0.5, ease: EASE }} />
-              </span>
-              <b className="mono">{fmtMoney(r.v, 'EUR', locale)}</b>
-            </div>
-          ))}
-        </div>
-        <p className="small muted">
-          {tx(`Japan → Deutschland, Ø ${AGENTS.length} Agenten mit veröffentlichten Gebühren, RoRo bzw. Container, Zoll 10 %, EUSt 19 %. Kursschwankung ±5 % und 10 % Reserve sind `, `Japan → Germany, avg. of ${AGENTS.length} agents with published fees, RoRo or container, duty 10 %, import VAT 19 %. Currency swing ±5 % and 10 % reserve are `)}<Badge kind="assumption" />{tx(', Fracht und Gebühren in Deutschland sind ', ', freight and fees in Germany are ')}<Badge kind="estimate" />.
-        </p>
-      </Reveal>
-    </section>
-  )
-}
-
 /* 6 ------------------------------------------------------------------ Roads (horizontal, filmisch) */
 function Roads() {
   const { t, tx, L, d } = useT()
-  const ref = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
-  const [dist, setDist] = useState(0)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] })
-  const x = useTransform(scrollYProgress, [0, 1], [0, -dist])
-  const pinned = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)').matches
-  useEffect(() => {
-    const m = () => track.current && setDist(Math.max(0, track.current.scrollWidth - innerWidth + 48))
-    m()
-    addEventListener('resize', m)
-    return () => removeEventListener('resize', m)
-  }, [])
-  const list = ROADS.slice(0, 10)
+  // normales Wischen nach links und rechts; beim Scrollen nach unten bewegt sich nichts seitwärts
+  const go = (dir: number) => track.current?.scrollBy({ left: dir * track.current.clientWidth * 0.8, behavior: 'smooth' })
+  const list = ROADS.slice(0, 12)
   return (
-    <section className={'hroads' + (pinned ? ' pinned' : '')} ref={ref} style={pinned ? { height: `calc(100vh + ${dist}px)` } : undefined}>
+    <section className="hroads">
       <div className="hroads-sticky">
         <div className="hroads-head">
           <div>
             <p className="eyebrow">{t('home.roads.eyebrow')}</p>
             <h2>{t('home.roads.title')}</h2>
           </div>
-          <a className="btn light" href={href('drive/roads')}>
-            {tx(`Alle ${ROADS.length} Roads`, `All ${ROADS.length} roads`)} <ArrowRight size={16} />
-          </a>
+          <div className="hroads-tools">
+            <button className="icon-btn" onClick={() => go(-1)} aria-label={tx('Zurück', 'Back')}>
+              <ArrowLeft size={18} />
+            </button>
+            <button className="icon-btn" onClick={() => go(1)} aria-label={tx('Weiter', 'Next')}>
+              <ArrowRight size={18} />
+            </button>
+            <a className="btn light" href={href('drive')}>
+              {tx(`Alle ${ROADS.length}`, `All ${ROADS.length}`)} <ArrowRight size={16} />
+            </a>
+          </div>
         </div>
-        <motion.div className="hroads-track" ref={track} style={pinned ? { x } : undefined}>
+        <div className="hroads-track" ref={track}>
           {list.map((r) => {
             const c = countryById(r.country)
             return (
@@ -372,62 +187,7 @@ function Roads() {
               </a>
             )
           })}
-        </motion.div>
-      </div>
-    </section>
-  )
-}
-
-/* 7 ------------------------------------------------------------------ Garage */
-function GarageSection() {
-  const { t, tx, locale } = useT()
-  const vehicles = useStore((s) => s.vehicles)
-  const counts = VEHICLE_STATUS.map((s) => ({ s, n: vehicles.filter((v) => v.status === s).length }))
-  return (
-    <section className="section">
-      <Reveal className="sec-head">
-        <p className="eyebrow">{t('home.garage.eyebrow')}</p>
-        <h2>
-          {t('home.garage.title')} <em>{vehicles.length ? `${vehicles.length} ${vehicles.length === 1 ? tx('Fahrzeug', 'vehicle') : tx('Fahrzeuge', 'vehicles')}.` : tx('Noch leer.', 'Still empty.')}</em>
-        </h2>
-      </Reveal>
-      <div className="hgarage">
-        <div className="hpipe">
-          {counts.map(({ s, n }) => (
-            <a key={s} className={'hpipe-step' + (n ? ' has' : '')} href={href('own/garage')}>
-              <b className="mono">{n}</b>
-              <StatusPill status={s} />
-            </a>
-          ))}
         </div>
-        {vehicles.length ? (
-          <div className="garage">
-            {vehicles.slice(0, 3).map((v) => (
-              <a key={v.id} href={href('own/garage/' + v.id)} className="veh">
-                <div className="veh-img" data-vt={'veh-' + v.id}>
-                  <VehicleVisual v={v} />
-                </div>
-                <div className="veh-body">
-                  <StatusPill status={v.status} />
-                  <h3>{vehicleTitle(v)}</h3>
-                  <span className="muted small mono">{v.landed ? fmtMoney(v.landed.amount, v.landed.cur, locale) + tx(' bis vor die Tür', ' landed') : v.price ? fmtMoney(v.price.amount, v.price.cur, locale) : ''}</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div className="hgarage-empty">
-            <p>{t('empty.garage.text')}</p>
-            <div className="row gap wrap">
-              <a className="btn primary" href={href('own/garage')}>
-                {tx('Garage öffnen', 'Open garage')} <ArrowRight size={16} />
-              </a>
-              <a className="btn" href={href('discover/search')}>
-                {tx('Fahrzeugsuche', 'Vehicle search')}
-              </a>
-            </div>
-          </div>
-        )}
       </div>
     </section>
   )
@@ -467,11 +227,7 @@ export function Home() {
     <div className="home">
       <Hero />
       <FeatureRail />
-      <Worlds />
-      <DreamCar />
       <Roads />
-      <RealCost />
-      <GarageSection />
       <Closing />
     </div>
   )
