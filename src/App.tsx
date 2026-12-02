@@ -1,11 +1,11 @@
-import { Compass, Car, Globe2, House, Languages, Search, Warehouse } from 'lucide-react'
+import { Compass, Car, Globe2, House, Languages, Search, Ship, Warehouse } from 'lucide-react'
 import { MotionConfig, motion, useScroll, useSpring } from 'motion/react'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BRAND } from './config/brand.ts'
 import { useHtmlLang, useT } from './i18n/i18n.ts'
 import { href, useAnchor, useRoute } from './lib/router.ts'
 import { useStore } from './store/store.ts'
-import { ErrorBoundary, NotFound, SubNav, type SubItem } from './components/ui.tsx'
+import { ErrorBoundary, NotFound } from './components/ui.tsx'
 import { Home } from './pages/Home.tsx'
 import { IntroGate } from './components/Intro.tsx'
 import { CommandPalette, showPalette } from './components/CommandPalette.tsx'
@@ -13,129 +13,65 @@ import { BackupNudge } from './components/BackupNudge.tsx'
 
 // Alles außer der Startseite erst bei Bedarf laden (kleineres Hauptbündel)
 const named = <K extends string>(load: () => Promise<Record<K, unknown>>, key: K) =>
-  lazy(() => load().then((m) => ({ default: m[key] as React.ComponentType<Record<string, unknown>> })))
-const discover = () => import('./pages/discover/Discover.tsx')
+  lazy(() =>
+    load().then((m) => ({
+      default: m[key] as React.ComponentType<Record<string, unknown>>,
+    })),
+  )
 const drive = () => import('./pages/drive/Drive.tsx')
 const own = () => import('./pages/own/Own.tsx')
-const Import = named(() => import('./pages/Import.tsx'), 'Import')
+const areas = () => import('./pages/Areas.tsx')
 const Markets = named(() => import('./pages/Markets.tsx'), 'Markets')
-const Service = named(() => import('./pages/Service.tsx'), 'Service')
-const Rent = named(() => import('./pages/Rent.tsx'), 'Rent')
 const DataPage = named(() => import('./pages/DataPage.tsx'), 'DataPage')
 const Licenses = named(() => import('./pages/Licenses.tsx'), 'Licenses')
 const Legal = named(() => import('./pages/Legal.tsx'), 'Legal')
 const SharePage = named(() => import('./pages/SharePage.tsx'), 'SharePage')
-const Events = named(() => import('./pages/drive/Events.tsx'), 'Events')
 const PartsPage = named(() => import('./pages/Parts.tsx'), 'PartsPage')
 const modelPage = () => import('./pages/discover/ModelPage.tsx')
 const ModelPage = named(modelPage, 'ModelPage')
 const ComparePage = named(() => import('./pages/discover/Compare.tsx'), 'ComparePage')
 const MatchPage = named(() => import('./pages/discover/Match.tsx'), 'MatchPage')
-const RulesPage = named(() => import('./pages/discover/Rules.tsx'), 'RulesPage')
-const DiscoverHub = named(discover, 'DiscoverHub')
-const Auctions = named(discover, 'Auctions')
-const Partners = named(discover, 'Partners')
-const Journey = named(discover, 'Journey')
-const DriveHub = named(drive, 'DriveHub')
-const RoadsExplorer = named(drive, 'RoadsExplorer')
+const ImportArea = named(areas, 'ImportArea')
+const DriveArea = named(areas, 'DriveArea')
 const RoadDetail = named(drive, 'RoadDetail')
-const Atlas = named(drive, 'Atlas')
-const OwnHub = named(own, 'OwnHub')
 const Garage = named(own, 'Garage')
-const Builder = lazy(() => import('./pages/drive/Builder.tsx'))
 const Simulator = lazy(() => import('./pages/own/Simulator.tsx'))
-const BuildStudio = lazy(() => import('./pages/own/BuildStudio.tsx'))
-const Maintenance = lazy(() => import('./pages/own/Maintenance.tsx'))
-const Passport = lazy(() => import('./pages/own/Passport.tsx'))
 
 // Detailseiten in einer ruhigen Minute vorladen, damit das Bild beim Öffnen ohne Pause weiterwächst
 if (typeof window !== 'undefined')
   setTimeout(() => {
-    for (const load of [modelPage, drive, own]) load().catch(() => {})
+    for (const load of [modelPage, drive, own, areas]) load().catch(() => {})
   }, 2500)
 
-type World = 'discover' | 'drive' | 'own'
-
-function useSub(world: World): SubItem[] {
-  const { lang } = useT()
-  const en = lang === 'en'
-  if (world === 'discover')
-    return [
-      { to: 'discover', label: en ? 'Overview' : 'Übersicht' },
-      { to: 'discover/search', label: en ? 'Vehicle search' : 'Fahrzeugsuche' },
-      { to: 'discover/match', label: en ? 'Car matcher' : 'Autofinder' },
-      { to: 'discover/auctions', label: en ? 'Auction houses' : 'Auktionshäuser' },
-      { to: 'discover/partners', label: en ? 'Import partners' : 'Import-Partner' },
-      { to: 'discover/calculator', label: en ? 'Calculator' : 'Importrechner' },
-      { to: 'discover/journey', label: 'Import-Journey' },
-      { to: 'discover/rules', label: en ? 'Import rules' : 'Importregeln' },
-      { to: 'discover/service', label: 'Service' },
-    ]
-  if (world === 'drive')
-    return [
-      { to: 'drive', label: en ? 'Overview' : 'Übersicht' },
-      { to: 'drive/roads', label: 'Roads' },
-      { to: 'drive/builder', label: 'Roadtrip-Builder' },
-      { to: 'drive/atlas', label: 'Automotive Atlas' },
-      { to: 'drive/events', label: 'Events' },
-      { to: 'drive/rent', label: en ? 'Rent' : 'Mieten' },
-    ]
-  return [
-    { to: 'own', label: en ? 'Overview' : 'Übersicht' },
-    { to: 'own/garage', label: 'Garage' },
-    { to: 'own/simulator', label: en ? 'Ownership' : 'Unterhalt' },
-    { to: 'own/build', label: 'Build Studio' },
-    { to: 'own/parts', label: en ? 'Workshops' : 'Werkstätten' },
-    { to: 'own/maintenance', label: en ? 'Maintenance' : 'Wartung' },
-    { to: 'own/passport', label: 'Passport' },
-  ]
-}
+/** Vier Bereiche, keine zweite Menüleiste: Unterseiten sind Reiter oder Schritte innerhalb des Bereichs */
+const WORLDS = ['discover', 'import', 'drive', 'own'] as const
+type World = (typeof WORLDS)[number]
 
 function Page({ path, query }: { path: string[]; query: URLSearchParams }): ReactNode {
-  const [w, sub, id] = path
+  const [w, sub, id, x] = path
   if (!w) return <Home />
   if (w === 'data' && !sub) return <DataPage />
   if (w === 'licenses' && !sub) return <Licenses />
   if (w === 'share' && (sub || query.get('c'))) return <SharePage code={sub ?? query.get('c')!} />
   if ((w === 'privacy' || w === 'imprint') && !sub) return <Legal kind={w} />
   if (w === 'discover') {
-    if (!sub) return <DiscoverHub />
-    if (sub === 'search') return <Markets query={query} />
-    if (sub === 'compare') return <ComparePage />
-    if (sub === 'auctions') return <Auctions />
-    if (sub === 'partners') return <Partners />
-    if (sub === 'calculator') return <Import />
-    if (sub === 'journey') return <Journey vehicleId={id} />
+    if (!sub) return <Markets query={query} />
     if (sub === 'models' && id) return <ModelPage id={id} />
+    if (sub === 'compare') return <ComparePage />
     if (sub === 'match') return <MatchPage />
-    if (sub === 'rules') return <RulesPage id={id} />
-    if (sub === 'service') return <Service />
   }
+  if (w === 'import') return <ImportArea step={sub} id={id} />
   if (w === 'drive') {
-    if (!sub) return <DriveHub />
-    if (sub === 'roads') return id ? <RoadDetail id={id} /> : <RoadsExplorer />
-    if (sub === 'builder') return <Builder tripId={id} />
-    if (sub === 'atlas') return <Atlas countryId={id} />
-    if (sub === 'rent') return <Rent />
-    if (sub === 'events') return <Events />
+    if (sub === 'roads' && id) return <RoadDetail id={id} />
+    return <DriveArea tab={sub} id={id} />
   }
   if (w === 'own') {
-    if (!sub) return <OwnHub />
-    if (sub === 'garage') return <Garage vehicleId={id} />
-    if (sub === 'simulator') return <Simulator vehicleId={id} />
-    if (sub === 'build') return <BuildStudio vehicleId={id} />
+    if (!sub) return <Garage />
+    if (sub === 'garage' && id) return <Garage vehicleId={id} tab={x} />
+    if (sub === 'compare') return <Simulator />
     if (sub === 'parts') return <PartsPage />
-    if (sub === 'maintenance') return <Maintenance vehicleId={id} />
-    if (sub === 'passport') return <Passport vehicleId={id} />
   }
   return <NotFound />
-}
-
-/** Abschnitt, der als Anker gemeint ist (z. B. #/discover/calculator/rechner) */
-function anchorOf(path: string[]): string | undefined {
-  const [w, sub, third] = path
-  if (w === 'discover' && (sub === 'calculator' || sub === 'service' || sub === 'search')) return third
-  return undefined
 }
 
 export default function App() {
@@ -143,23 +79,30 @@ export default function App() {
   const route = useRoute()
   const { t, lang, setLang } = useT()
   const count = useStore((s) => s.vehicles.length)
-  const world = (['discover', 'drive', 'own'].includes(route.path[0]) ? route.path[0] : null) as World | null
-  const subItems = useSub(world ?? 'discover')
-  const activeSub = world ? (route.path[1] ? `${world}/${route.path[1]}` : world) : ''
+  const world = ((WORLDS as readonly string[]).includes(route.path[0]) ? route.path[0] : null) as World | null
   const { scrollYProgress } = useScroll()
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 24 })
-  useAnchor(anchorOf(route.path))
+  useAnchor(route.path[0] === 'import' && route.path[1] === 'request' ? 'anfrage' : undefined)
 
   useEffect(() => {
-    const names: Record<string, string> = { discover: 'Discover', drive: 'Drive', own: 'Own', data: t('nav.data'), privacy: lang === 'en' ? 'Privacy' : 'Datenschutz', imprint: lang === 'en' ? 'Imprint' : 'Impressum', licenses: lang === 'en' ? 'Licences' : 'Lizenzen', share: lang === 'en' ? 'Shared' : 'Geteilt' }
-    if (['models', 'roads', 'atlas'].includes(route.path[1]) && route.path[2]) return // Detailseite setzt ihren Titel selbst
-    const sub = route.path[1] ? subItems.find((x) => x.to === route.path[0] + '/' + route.path[1])?.label : undefined
-    document.title = route.path[0] ? `${sub ?? names[route.path[0]] ?? '404'} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.claim}`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.path, t, lang, world])
+    const names: Record<string, string> = {
+      discover: 'Discover',
+      import: 'Import',
+      drive: 'Drive',
+      own: 'Own',
+      data: t('nav.data'),
+      privacy: lang === 'en' ? 'Privacy' : 'Datenschutz',
+      imprint: lang === 'en' ? 'Imprint' : 'Impressum',
+      licenses: lang === 'en' ? 'Licences' : 'Lizenzen',
+      share: lang === 'en' ? 'Shared' : 'Geteilt',
+    }
+    if (['models', 'roads', 'atlas', 'garage'].includes(route.path[1]) && route.path[2]) return // Detailseite setzt ihren Titel selbst
+    document.title = route.path[0] ? `${names[route.path[0]] ?? '404'} · ${BRAND.name}` : `${BRAND.name} · ${BRAND.claim}`
+  }, [route.path, t, lang])
 
   const top = [
     { id: 'discover', label: t('nav.discover'), icon: Compass },
+    { id: 'import', label: t('nav.import'), icon: Ship },
     { id: 'drive', label: t('nav.drive'), icon: Globe2 },
     { id: 'own', label: t('nav.own'), icon: Car },
   ]
@@ -203,8 +146,6 @@ export default function App() {
         <motion.div className="progress" style={{ scaleX: progress }} />
       </header>
 
-      {world && <SubNav items={subItems} active={activeSub} />}
-
       <main id="main" tabIndex={-1} className={'page w-' + (world ?? (route.path[0] ? 'other' : 'home'))}>
         <ErrorBoundary resetKey={route.raw}>
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
@@ -224,26 +165,29 @@ export default function App() {
         <div className="footer-cols">
           <nav>
             <b>Discover</b>
-            <a href={href('discover/search')}>{lang === 'en' ? 'Vehicle search' : 'Fahrzeugsuche'}</a>
+            <a href={href('discover')}>{lang === 'en' ? 'Vehicle search' : 'Fahrzeugsuche'}</a>
             <a href={href('discover/match')}>{lang === 'en' ? 'Car matcher' : 'Autofinder'}</a>
-            <a href={href('discover/auctions')}>{lang === 'en' ? 'Auction houses' : 'Auktionshäuser'}</a>
-            <a href={href('discover/partners')}>{lang === 'en' ? 'Import partners' : 'Import-Partner'}</a>
-            <a href={href('discover/calculator')}>{lang === 'en' ? 'Import calculator' : 'Importrechner'}</a>
+            <a href={href('discover/compare')}>{lang === 'en' ? 'Compare' : 'Vergleich'}</a>
+          </nav>
+          <nav>
+            <b>Import</b>
+            <a href={href('import')}>{lang === 'en' ? 'Costs' : 'Kosten'}</a>
+            <a href={href('import/rules')}>{lang === 'en' ? 'Rules' : 'Regeln'}</a>
+            <a href={href('import/help')}>{lang === 'en' ? 'Partners & auctions' : 'Partner & Auktionen'}</a>
+            <a href={href('import/journey')}>{lang === 'en' ? 'Checklist' : 'Checkliste'}</a>
           </nav>
           <nav>
             <b>Drive</b>
-            <a href={href('drive/roads')}>Roads</a>
-            <a href={href('drive/builder')}>Roadtrip-Builder</a>
-            <a href={href('drive/atlas')}>Automotive Atlas</a>
-            <a href={href('drive/rent')}>{lang === 'en' ? 'Rent' : 'Mieten'}</a>
+            <a href={href('drive')}>{lang === 'en' ? 'Roads' : 'Straßen'}</a>
+            <a href={href('drive/builder')}>{lang === 'en' ? 'Plan a trip' : 'Roadtrip planen'}</a>
+            <a href={href('drive/events')}>Events</a>
+            <a href={href('drive/atlas')}>{lang === 'en' ? 'Countries & rentals' : 'Länder & Mieten'}</a>
           </nav>
           <nav>
             <b>Own</b>
-            <a href={href('own/garage')}>Garage</a>
-            <a href={href('own/simulator')}>{lang === 'en' ? 'Ownership simulator' : 'Unterhalt'}</a>
+            <a href={href('own')}>Garage</a>
+            <a href={href('own/compare')}>{lang === 'en' ? 'Compare costs' : 'Kosten vergleichen'}</a>
             <a href={href('own/parts')}>{lang === 'en' ? 'Workshops' : 'Werkstätten'}</a>
-            <a href={href('own/maintenance')}>{lang === 'en' ? 'Maintenance' : 'Wartung'}</a>
-            <a href={href('own/passport')}>Passport</a>
           </nav>
           <nav>
             <b>{BRAND.name}</b>
@@ -274,12 +218,9 @@ export default function App() {
           <a key={x.id} href={href(x.id)} className={world === x.id ? 'on' : ''}>
             <x.icon size={20} />
             <span>{x.label}</span>
+            {x.id === 'own' && count > 0 && <b className="bt-count">{count}</b>}
           </a>
         ))}
-        <a href={href('own/garage')} className={activeSub === 'own/garage' ? 'on' : ''}>
-          <Warehouse size={20} />
-          <span>{t('nav.garage')}</span>
-        </a>
       </nav>
     </MotionConfig>
   )

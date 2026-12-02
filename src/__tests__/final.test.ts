@@ -6,12 +6,21 @@ import type { CarModel } from '../components/ModelFinder.tsx'
 describe('Adressen', () => {
   it('liest Pfad und Filter', () => {
     const r = parseRoute('discover/search?mk=Toyota&body=coupe')
-    expect(r.path).toEqual(['discover', 'search'])
+    expect(r.path).toEqual(['discover'])
+    expect(r.raw).toBe('discover?mk=Toyota&body=coupe')
     expect(r.query.get('mk')).toBe('Toyota')
   })
   it('leitet alte Adressen um', () => {
-    expect(parseRoute('#/markets').path).toEqual(['discover', 'search'])
-    expect(parseRoute('#/import/rechner').path).toEqual(['discover', 'calculator', 'rechner'])
+    expect(parseRoute('#/markets').path).toEqual(['discover'])
+    expect(parseRoute('#/import/rechner').path[0]).toBe('import')
+    expect(parseRoute('import/rules/de').path).toEqual(['import', 'rules', 'de'])
+    expect(parseRoute('discover/partners').path).toEqual(['import', 'help'])
+    expect(parseRoute('discover/rules/de').path).toEqual(['import', 'rules', 'de'])
+    expect(parseRoute('own/simulator/abc').path).toEqual(['own', 'garage', 'abc', 'costs'])
+    expect(parseRoute('own/passport').path).toEqual(['own'])
+    expect(parseRoute('drive/roads').path).toEqual(['drive'])
+    expect(parseRoute('drive/roads/stelvio').path).toEqual(['drive', 'roads', 'stelvio'])
+    expect(parseRoute('drive/rent').path).toEqual(['drive', 'atlas'])
   })
   it('ignoriert Schrägstrich am Ende', () => {
     expect(parseRoute('drive/roads/stelvio/').path).toEqual(['drive', 'roads', 'stelvio'])

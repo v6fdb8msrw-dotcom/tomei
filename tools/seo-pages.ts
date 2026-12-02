@@ -16,29 +16,21 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').repl
 const SITE = BRAND.url.endsWith('/') ? BRAND.url : BRAND.url + '/'
 
 const SECTIONS: [string, string, string][] = [
-  ['discover', 'Discover', 'Autos weltweit finden: Modellkatalog, Auktionshäuser, Import-Partner, Importrechner und Importregeln.'],
-  ['discover/search', 'Fahrzeugsuche', 'Über 1.100 Modelle mit Filtern nach Marke, Herkunft, Klasse, Baujahr, Karosserie, Antrieb und Gewicht.'],
+  ['discover', 'Fahrzeugsuche', 'Über 1.100 Modelle mit Filtern nach Marke, Herkunft, Klasse, Baujahr, Karosserie, Antrieb und Gewicht.'],
   ['discover/match', 'Autofinder', 'Welches Auto passt zu dir? Ein paar Fragen, dann passende Modelle mit Begründung.'],
-  ['discover/auctions', 'Auktionshäuser', 'Verzeichnis der Auktionshäuser weltweit mit Suchlinks, ohne Ergebnisse oder Preise der Häuser.'],
-  ['discover/partners', 'Import-Partner', 'Agenten, Importeure und Speditionen nach Herkunft und Leistung, nur mit veröffentlichten Preisen.'],
-  ['discover/calculator', 'Importrechner', 'Was ein Auto aus Japan, den USA, Großbritannien oder Australien bis vor die Tür kostet: Fracht, Zoll, Steuer, Zulassung.'],
-  ['discover/journey', 'Import-Journey', 'Neun Schritte, die jeder Fahrzeugimport durchläuft, zum Abhaken.'],
-  ['discover/rules', 'Importregeln', 'Zoll, Steuer und Zulassung für importierte Autos nach Ziel- und Herkunftsland, mit amtlichen Quellen.'],
-  ['discover/service', 'Service', 'Hilfe beim Import: Anfrage mit allen Eckdaten, ohne Konto.'],
   ['discover/compare', 'Modellvergleich', 'Bis zu drei Modelle nebeneinander: Bauzeit, Motoren, Hubraum, Gewicht und Maße.'],
-  ['drive', 'Drive', 'Große Straßen der Welt, Roadtrip-Planer mit GPX, Automotive Atlas, Events und Mietwagen.'],
-  ['drive/roads', 'Traumstraßen', 'Passstraßen, Küstenstraßen und Rennstrecken der Welt mit 3D-Karte, Höhenprofil und Fakten.'],
-  ['drive/builder', 'Roadtrip-Builder', 'Roadtrips planen mit Etappen, Tankstopps und GPX-Export, passend zum eigenen Auto.'],
-  ['drive/atlas', 'Automotive Atlas', 'Autoländer der Welt: Szene, Regeln, Straßen und Märkte.'],
+  ['import', 'Importrechner', 'Was ein Auto aus Japan, den USA, Großbritannien oder Australien bis vor die Tür kostet: Fracht, Zoll, Steuer, Zulassung.'],
+  ['import/rules', 'Importregeln', 'Zoll, Steuer und Zulassung für importierte Autos nach Ziel- und Herkunftsland, mit amtlichen Quellen.'],
+  ['import/help', 'Import-Partner und Auktionshäuser', 'Agenten, Importeure und Speditionen mit veröffentlichten Preisen, dazu die Auktionshäuser der Welt als Verzeichnis.'],
+  ['import/journey', 'Import-Checkliste', 'Neun Schritte, die jeder Fahrzeugimport durchläuft, zum Abhaken.'],
+  ['import/request', 'Import-Anfrage', 'Hilfe beim Import: Anfrage mit allen Eckdaten, ohne Konto.'],
+  ['drive', 'Traumstraßen', 'Passstraßen, Küstenstraßen und Rennstrecken der Welt mit 3D-Karte, Höhenprofil und Fakten.'],
+  ['drive/builder', 'Roadtrip planen', 'Roadtrips planen mit Etappen, Tankstopps und GPX-Export, passend zum eigenen Auto.'],
   ['drive/events', 'Events', 'Automessen, Klassik-Rallyes und Rennen weltweit, jeder Termin mit Quelle.'],
-  ['drive/rent', 'Sportwagen mieten', 'Sportwagen und JDM-Klassiker mieten, nur Anbieter mit öffentlichen Preisen.'],
-  ['own', 'Own', 'Die eigene Garage: Unterhalt, Umbauten, Werkstätten, Wartung und ein Passport für die Geschichte des Autos.'],
-  ['own/garage', 'Garage', 'Alle Autos an einem Ort, vom Traum über den Import bis zum Verkauf. Daten bleiben auf deinem Gerät.'],
-  ['own/simulator', 'Unterhalt und Vergleich', 'Was ein Auto über die Haltedauer kostet, bis zu drei Autos im Vergleich.'],
-  ['own/build', 'Build Studio', 'Umbauten planen mit Budget und Status.'],
+  ['drive/atlas', 'Autoländer und Mietwagen', 'Autoländer der Welt mit Szene, Regeln und Straßen, dazu Sportwagen zum Mieten.'],
+  ['own', 'Garage', 'Alle Autos an einem Ort, zu jedem Kosten, Umbauten, Wartung, Werkstätten und Passport. Daten bleiben auf deinem Gerät.'],
+  ['own/compare', 'Kosten vergleichen', 'Was Autos über die Haltedauer kosten, bis zu drei im Vergleich.'],
   ['own/parts', 'Werkstätten', 'Werkstätten in deiner Nähe, passend zu Marke und Alter des Autos, aus OpenStreetMap.'],
-  ['own/maintenance', 'Wartungsplaner', 'Wartung nach Zeit und Kilometern mit Kalender-Export.'],
-  ['own/passport', 'Automotive Passport', 'Die Geschichte deines Autos als Zeitleiste und Fahrzeugmappe (PDF).'],
   ['data', 'Meine Daten', 'Sicherung, Import und Löschen deiner Daten. Alles bleibt auf deinem Gerät.'],
   ['privacy', 'Datenschutz', 'Datenschutzerklärung.'],
   ['licenses', 'Lizenzen und Quellen', 'Herkunft und Lizenz aller Fotos, Karten und Daten.'],
@@ -61,7 +53,7 @@ export function seoPages(): Page[] {
     const img = fs.existsSync(`public/images/roads/${r.id}.webp`) ? `images/roads/${r.id}.webp` : undefined
     pages.push({ path: `drive/roads/${r.id}`, title: `${r.name} · ${BRAND.name}`, desc: `${r.name} (${r.region}): Route auf der 3D-Karte, Höhenprofil, Fakten und Roadtrip-Plan.`, image: img })
   }
-  for (const c of COUNTRIES) pages.push({ path: `drive/atlas/${c.id}`, title: `${c.name.de} · Automotive Atlas · ${BRAND.name}`, desc: `Autoland ${c.name.de}: Szene, Regeln, Straßen und Märkte.` })
+  for (const c of COUNTRIES) pages.push({ path: `drive/atlas/${c.id}`, title: `${c.name.de} · Autoländer · ${BRAND.name}`, desc: `Autoland ${c.name.de}: Szene, Regeln, Straßen und Märkte.` })
   return pages
 }
 

@@ -149,9 +149,10 @@ function QuickChips() {
 function Worlds() {
   const { t, tx } = useT()
   const worlds = [
-    { id: 'discover', n: '01', img: img('cars/fd'), items: [tx('Fahrzeugsuche in 12 Märkten', 'Vehicle search in 12 markets'), tx('Auktionshäuser & Import-Partner', 'Auction houses & import partners'), tx('Importrechner mit 4 Szenarien', 'Import calculator with 4 scenarios')] },
-    { id: 'drive', n: '02', img: roadImg('stelvio'), items: [tx(`${ROADS.length} belegte Roads`, `${ROADS.length} sourced roads`), tx('Roadtrip-Builder mit GPX', 'Road trip builder with GPX'), tx('Automotive Atlas & Mieten', 'Automotive Atlas & rentals')] },
-    { id: 'own', n: '03', img: img('fuji-lakes'), items: [tx('Garage vom Traum bis Verkauf', 'Garage from dream to sale'), tx('Unterhalt, Build, Wartung', 'Ownership, build, maintenance'), 'Automotive Passport'] },
+    { id: 'discover', n: '01', img: img('cars/fd'), items: [tx('Über 1.100 Modelle mit Filtern', 'Over 1,100 models with filters'), tx('Fotos, Technik, Angebote weltweit', 'Photos, specs, listings worldwide'), tx('Vergleichen und merken', 'Compare and save')] },
+    { id: 'import', n: '02', img: img('import-port'), items: [tx('Kosten bis vor die Tür', 'Cost to your door'), tx('Regeln mit amtlicher Quelle', 'Rules with official sources'), tx('Partner, Auktionen, Checkliste', 'Partners, auctions, checklist')] },
+    { id: 'drive', n: '03', img: roadImg('stelvio'), items: [tx(`${ROADS.length} Straßen mit 3D-Karte`, `${ROADS.length} roads with 3D maps`), tx('Roadtrips passend zum Auto', 'Road trips to suit your car'), tx('Events und Autoländer', 'Events and car countries')] },
+    { id: 'own', n: '04', img: img('fuji-lakes'), items: [tx('Garage vom Traum bis Verkauf', 'Garage from dream to sale'), tx('Kosten, Umbauten, Wartung', 'Costs, mods, maintenance'), tx('Passport und Werkstätten', 'Passport and workshops')] },
   ] as const
   return (
     <section className="section">

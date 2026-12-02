@@ -1,8 +1,8 @@
 // Ownership-Simulator: Unterhalt über die Haltedauer, nur mit Werten des Nutzers (plus belegte H-Kennzeichen-Steuer).
 import { Check, Save } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
-import { Badge, EASE, Note, PageHead, SourceLink, VehicleSelect, fmtMoney, img, vehicleTitle } from '../../components/ui.tsx'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { Badge, EASE, Embedded, Note, PageHead, SourceLink, VehicleSelect, fmtMoney, img, vehicleTitle } from '../../components/ui.tsx'
 import { H_PLATE_TAX, simulateOwnership } from '../../lib/ownership.ts'
 import { FUEL } from '../../components/TripPlan.tsx'
 import { Details } from '../../components/QuickInput.tsx'
@@ -32,6 +32,7 @@ const FIELDS: { k: keyof OwnershipInput; l: Tx; unit: Tx; step?: number; hint?: 
 
 export default function Simulator({ vehicleId }: { vehicleId?: string }) {
   const { tx, L, locale } = useT()
+  const embedded = useContext(Embedded)
   const vehicles = useStore((s) => s.vehicles)
   const [sel, setSel] = useState(vehicleId ?? vehicles.find((v) => v.status === 'owned' || v.status === 'planned')?.id ?? '')
   const v = vehicles.find((x) => x.id === sel)
@@ -194,7 +195,7 @@ export default function Simulator({ vehicleId }: { vehicleId?: string }) {
           )}
         </div>
       </section>
-      <Compare years={r.years} />
+      {!embedded && <Compare years={r.years} />}
     </>
   )
 }

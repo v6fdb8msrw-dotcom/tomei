@@ -12,7 +12,6 @@ export type Route = { path: string[]; raw: string; query: URLSearchParams }
 const LEGACY: Record<string, string> = {
   home: '',
   markets: 'discover/search',
-  import: 'discover/calculator',
   service: 'discover/service',
   spots: 'drive/atlas/jp',
   rent: 'drive/rent',
@@ -33,12 +32,38 @@ const safeDecode = (s: string) => {
   }
 }
 
-/** „discover/search?mk=Toyota“ → Route */
+/** Aufbau seit Dezember 2026: vier Bereiche ohne Untermenü (Discover · Import · Drive · Own).
+ *  Frühere Adressen werden hier auf die neuen abgebildet, damit alte Links und Lesezeichen weiter gehen. */
+export function canonical(path: string[]): string[] {
+  const [w, sub, id] = path
+  const rest = path.slice(2)
+  if (w === 'discover') {
+    if (sub === 'search') return ['discover']
+    if (sub === 'auctions' || sub === 'partners') return ['import', 'help']
+    if (sub === 'calculator') return ['import']
+    if (sub === 'journey') return ['import', 'journey', ...rest]
+    if (sub === 'rules') return ['import', 'rules', ...rest]
+    if (sub === 'service') return ['import', 'request']
+  }
+  if (w === 'drive') {
+    if (sub === 'roads' && !id) return ['drive']
+    if (sub === 'rent') return ['drive', 'atlas']
+  }
+  if (w === 'own') {
+    if (sub === 'garage' && !id) return ['own']
+    const tab: Record<string, string> = { simulator: 'costs', build: 'build', maintenance: 'service', passport: 'passport' }
+    if (sub && tab[sub]) return id ? ['own', 'garage', id, tab[sub]] : sub === 'simulator' ? ['own', 'compare'] : ['own']
+  }
+  return path
+}
+
+/** „discover?mk=Toyota“ → Route */
 export function parseRoute(text: string): Route {
   const [p, q = ''] = text.replace(/^#?\/?/, '').split('?')
   const raw = safeDecode(p).replace(/\/+$/, '')
   let path = raw ? raw.split('/').filter(Boolean) : []
   if (path[0] && path[0] in LEGACY) path = [...LEGACY[path[0]].split('/').filter(Boolean), ...path.slice(1)]
+  path = canonical(path)
   const query = new URLSearchParams(q)
   return { path, raw: path.join('/') + (q ? '?' + q : ''), query }
 }
@@ -54,11 +79,14 @@ function current(): Route {
     return r
   }
   const rel = location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname.replace(/^\//, '')
-  return parseRoute(rel.replace(/index\.html$/, '') + location.search)
+  const r = parseRoute(rel.replace(/index\.html$/, '') + location.search)
+  // frühere Adresse: in der Adresszeile auf die neue umstellen
+  if (r.path.join('/') !== safeDecode(rel).replace(/index\.html$/, '').replace(/\/+$/, '')) history.replaceState(null, '', BASE + r.raw)
+  return r
 }
 
 /** Link-Ziel für einen Pfad wie „discover/models/q1234“ (auch mit „?filter=…“) */
-export const href = (path: string) => (HASH_MODE ? '#/' : BASE) + path.replace(/^\/+/, '')
+export const href = (path: string) => (HASH_MODE ? '#/' : BASE) + parseRoute(path).raw
 
 const reduceMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 

@@ -53,21 +53,20 @@ export function CommandPalette() {
   const pages: Item[] = useMemo(() => {
     const p = (to: string, de: string, en: string, icon: LucideIcon = LayoutGrid): Item => ({ id: 'p-' + to, label: lang === 'en' ? en : de, hint: tx('Bereich', 'Section'), icon, to, key: norm(de + ' ' + en) })
     return [
-      p('discover/search', 'Fahrzeugsuche', 'Vehicle search', Search),
+      p('discover', 'Fahrzeugsuche', 'Vehicle search', Search),
       p('discover/match', 'Autofinder', 'Car matcher'),
-      p('discover/calculator', 'Importrechner', 'Import calculator'),
-      p('discover/auctions', 'Auktionshäuser', 'Auction houses'),
-      p('discover/partners', 'Import-Partner', 'Import partners'),
-      p('discover/rules', 'Importregeln', 'Import rules'),
-      p('drive/roads', 'Traumstraßen', 'Great roads', RouteIcon),
+      p('discover/compare', 'Modellvergleich', 'Compare models'),
+      p('import', 'Importrechner: Kosten', 'Import calculator: costs'),
+      p('import/rules', 'Importregeln', 'Import rules'),
+      p('import/help', 'Import-Partner und Auktionshäuser', 'Import partners and auctions'),
+      p('import/journey', 'Import-Checkliste', 'Import checklist'),
+      p('drive', 'Traumstraßen', 'Great roads', RouteIcon),
       p('drive/builder', 'Roadtrip planen', 'Plan a road trip', RouteIcon),
       p('drive/events', 'Events und Treffen', 'Events and meets'),
-      p('drive/atlas', 'Automotive Atlas', 'Automotive atlas'),
-      p('own/garage', 'Garage', 'Garage', Warehouse),
-      p('own/simulator', 'Unterhalt und Vergleich', 'Ownership and comparison'),
+      p('drive/atlas', 'Autoländer und Mieten', 'Car countries and rentals'),
+      p('own', 'Garage', 'Garage', Warehouse),
+      p('own/compare', 'Kosten vergleichen', 'Compare costs'),
       p('own/parts', 'Werkstätten', 'Workshops'),
-      p('own/maintenance', 'Wartung', 'Maintenance'),
-      p('own/passport', 'Passport', 'Passport'),
       p('data', 'Meine Daten und Sicherung', 'My data and backup'),
     ]
   }, [lang, tx])

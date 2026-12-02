@@ -1,7 +1,7 @@
 // Gemeinsame Bausteine der Version 2.0: Seitenköpfe, Unternavigation, Hinweise, Leer- und Fehlerzustände.
 import { AlertTriangle, ArrowLeft, ArrowRight, ArrowUpRight, Info, RefreshCw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, createContext, useContext, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { BRAND } from '../config/brand.ts'
 import { translate, useT, type TKey } from '../i18n/i18n.ts'
 import { modelImg, modelThumb } from '../lib/modelimg.ts'
@@ -18,6 +18,9 @@ export const small = (src: string) => src.replace(/(?<!-s)\.webp$/, '-s.webp')
 const HEAD_DEFAULTS = ['roads/shimanami', 'roads/atlantic', 'roads/glockner', 'roads/izu', 'fuji-lakes']
 
 /** Kopf einer Unterseite: Vollbild-Foto (oder Slideshow) mit großer Aussage darüber */
+/** Innerhalb eines Bereichs (Import-Schritte, Reiter am Auto) zeigen eingebettete Seiten keinen eigenen Kopf */
+export const Embedded = createContext(false)
+
 /** compact: flacher Kopf für Werkzeugseiten (Suche, Vergleich, Rechner), damit das Werkzeug sofort sichtbar ist */
 export function PageHead({ eyebrow, title, sub, back, children, image, images, vt, compact }: { eyebrow: string; title: ReactNode; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode; image?: string; images?: string[]; vt?: string; compact?: boolean }) {
   const list = images?.length ? images : [image ?? img(HEAD_DEFAULTS[[...eyebrow].reduce((a, c) => a + c.charCodeAt(0), 0) % HEAD_DEFAULTS.length])]
@@ -27,6 +30,8 @@ export function PageHead({ eyebrow, title, sub, back, children, image, images, v
     const tm = setInterval(() => setI((x) => (x + 1) % list.length), 5500)
     return () => clearInterval(tm)
   }, [list.length])
+  const embedded = useContext(Embedded)
+  if (embedded) return children ? <div className="phead-embedded">{children}</div> : null
   return (
     <header className={'phead with-img' + (compact ? ' compact' : '')}>
       <div className="phead-img" data-vt={vt}>
@@ -225,6 +230,8 @@ export const vehicleTitle = (v: Pick<Vehicle, 'make' | 'model' | 'variant' | 'ye
 export function VehicleSelect({ vehicles, value, onChange, allowNone, label }: { vehicles: Vehicle[]; value?: string; onChange: (id: string) => void; allowNone?: string; label?: string }) {
   const { tx } = useT()
   label ??= tx('Fahrzeug', 'Vehicle')
+  // auf der Seite eines Autos ist das Auto schon gewählt
+  if (useContext(Embedded) && value) return null
   return (
     <label className="field">
       <span className="f-label">{label}</span>
@@ -278,4 +285,26 @@ export function useTitle(name: string | undefined) {
   useEffect(() => {
     if (name) document.title = `${name} · ${BRAND.name}`
   }, [name])
+}
+
+/** Reiter innerhalb eines Bereichs (statt einer zweiten Menüleiste). Schritte mit Nummer, wenn steps gesetzt ist. */
+export function AreaTabs({ items, active, steps, label }: { items: { id: string; to: string; label: string }[]; active: string; steps?: boolean; label: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('a.on')
+    const box = ref.current
+    if (el && box) box.scrollLeft = Math.max(0, el.offsetLeft - box.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2)
+  }, [active])
+  return (
+    <nav className={'area-tabs' + (steps ? ' steps' : '')} aria-label={label}>
+      <div className="area-tabs-in" ref={ref}>
+        {items.map((i, k) => (
+          <a key={i.id} href={href(i.to)} className={active === i.id ? 'on' : ''} aria-current={active === i.id ? 'page' : undefined}>
+            {steps && <span className="area-step">{k + 1}</span>}
+            {i.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  )
 }
