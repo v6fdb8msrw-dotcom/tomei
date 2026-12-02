@@ -3,7 +3,9 @@ import { ArrowRight, Calculator, ExternalLink, Trash2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useState } from 'react'
 import { MARKETS, sendToCalc } from '../../data.ts'
-import { roadImg } from '../../data/roads.ts'
+import { ROADS, roadImg, roadThumb } from '../../data/roads.ts'
+import { useCarProfile } from '../../lib/useCar.ts'
+import { suits } from '../../lib/carprofile.ts'
 import { WorldHub } from '../../components/WorldHub.tsx'
 import { VehicleExtras } from './VehicleExtras.tsx'
 import { removeVehiclePhotos } from '../../lib/photos.ts'
@@ -13,6 +15,55 @@ const Simulator = lazy(() => import('./Simulator.tsx'))
 const BuildStudio = lazy(() => import('./BuildStudio.tsx'))
 const Maintenance = lazy(() => import('./Maintenance.tsx'))
 const Passport = lazy(() => import('./Passport.tsx'))
+const Journey = lazy(() => import('../discover/Discover.tsx').then((m) => ({ default: m.Journey })))
+
+/** Roadtrips dieses Autos und Straßen, die zu ihm passen (flach, breit, Schotter) */
+function CarTrips({ v }: { v: Vehicle }) {
+  const { tx } = useT()
+  const trips = useStore((s) => s.trips.filter((t) => t.vehicleId === v.id))
+  const profile = useCarProfile(v)
+  const fit = ROADS.filter((r) => suits(r.id, profile)).slice(0, 6)
+  return (
+    <section className="section narrow car-trips">
+      <div className="row gap wrap">
+        <a className="btn primary" href={href('drive/builder')}>
+          {tx('Neuen Roadtrip planen', 'Plan a new road trip')} <ArrowRight size={15} />
+        </a>
+      </div>
+      {trips.length > 0 && (
+        <ul className="car-trip-list">
+          {trips.map((t) => (
+            <li key={t.id}>
+              <a href={href('drive/builder/' + t.id)}>
+                <b>{t.name || tx('Roadtrip', 'Road trip')}</b>
+                <span className="muted small">
+                  {t.waypoints
+                    .map((w) => w.name)
+                    .filter(Boolean)
+                    .slice(0, 4)
+                    .join(' → ')}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      <h3>{tx('Straßen, die zu diesem Auto passen', 'Roads that suit this car')}</h3>
+      <div className="pop-row">
+        {fit.map((r) => (
+          <a key={r.id} className="pop-card" href={href('drive/roads/' + r.id)}>
+            <span className="pop-img">
+              <img src={roadThumb(r.id)} alt="" loading="lazy" />
+            </span>
+            <small>{r.region}</small>
+            <b>{r.name}</b>
+          </a>
+        ))}
+      </div>
+      {profile?.why.length ? <p className="muted small">{profile.why.map((w) => tx(w.de, w.en)).join(' · ')}</p> : null}
+    </section>
+  )
+}
 import { addBasicPlan } from '../../lib/basicplan.ts'
 import { Workshops } from '../../components/Workshops.tsx'
 import { CarQuick } from '../../components/CarQuick.tsx'
@@ -156,6 +207,7 @@ function GarageList() {
   return (
     <>
       <PageHead
+        compact
         eyebrow="Own · Garage"
         title={
           <>
@@ -244,7 +296,7 @@ function GarageList() {
   )
 }
 
-export const VEHICLE_TABS = ['overview', 'costs', 'build', 'service', 'passport', 'shops'] as const
+export const VEHICLE_TABS = ['overview', 'import', 'costs', 'build', 'service', 'passport', 'trips', 'shops'] as const
 
 function VehiclePage({ id, tab }: { id: string; tab: string }) {
   const { t, tx, locale, d } = useT()
@@ -299,6 +351,11 @@ function VehiclePage({ id, tab }: { id: string; tab: string }) {
             label: tx('Überblick', 'Overview'),
           },
           {
+            id: 'import',
+            to: `own/garage/${v.id}/import`,
+            label: tx(`Import${v.journey.length ? ' · ' + v.journey.length + '/9' : ''}`, `Import${v.journey.length ? ' · ' + v.journey.length + '/9' : ''}`),
+          },
+          {
             id: 'costs',
             to: `own/garage/${v.id}/costs`,
             label: tx('Kosten', 'Costs'),
@@ -319,6 +376,11 @@ function VehiclePage({ id, tab }: { id: string; tab: string }) {
             label: `Passport${counts.p ? ' · ' + counts.p : ''}`,
           },
           {
+            id: 'trips',
+            to: `own/garage/${v.id}/trips`,
+            label: tx(`Roadtrips${counts.tr ? ' · ' + counts.tr : ''}`, `Road trips${counts.tr ? ' · ' + counts.tr : ''}`),
+          },
+          {
             id: 'shops',
             to: `own/garage/${v.id}/shops`,
             label: tx('Werkstätten', 'Workshops'),
@@ -330,6 +392,8 @@ function VehiclePage({ id, tab }: { id: string; tab: string }) {
         <Embedded.Provider value>
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
             <div className="veh-tab">
+              {tab === 'import' && <Journey vehicleId={v.id} />}
+              {tab === 'trips' && <CarTrips v={v} />}
               {tab === 'costs' && <Simulator vehicleId={v.id} />}
               {tab === 'build' && <BuildStudio vehicleId={v.id} />}
               {tab === 'service' && <Maintenance vehicleId={v.id} />}

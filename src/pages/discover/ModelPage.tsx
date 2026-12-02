@@ -1,6 +1,6 @@
 // Modellseite: Beschreibung (Wikipedia), Import ins eigene Land, wo suchen, passende Teile, Straßen im
 // Herkunftsland und die Besichtigungs-Checkliste. Erreichbar über #/discover/models/<id>.
-import { ArrowRight, ArrowLeft, Calculator, Check, ClipboardCheck, Plus, Search, TriangleAlert, X } from 'lucide-react'
+import { ArrowRight, ArrowLeft, Calculator, Check, ClipboardCheck, GitCompareArrows, Plus, Route as RouteIcon, Search, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { PRICE_SOURCE } from '../../classics.ts'
 import { sendToCalc } from '../../data.ts'
@@ -14,7 +14,7 @@ import { useT } from '../../i18n/i18n.ts'
 import { href, navigate } from '../../lib/router.ts'
 import { genName, loadSpecs, specsIfLoaded, rangeText, specText, type Spec } from '../../lib/specs.ts'
 import { weakSpotsFor } from '../../data/weakspots.ts'
-import { addVehicle, setSettings, useStore } from '../../store/store.ts'
+import { addVehicle, getState, setSettings, useStore } from '../../store/store.ts'
 import { Details } from '../../components/QuickInput.tsx'
 import { PortalQuotes } from '../../components/PortalQuotes.tsx'
 import { Workshops } from '../../components/Workshops.tsx'
@@ -38,6 +38,11 @@ export function ModelPage({ id }: { id: string }) {
   const [spec, setSpec] = useState<Spec | undefined>(() => specsIfLoaded()?.[id])
   const [byName, setByName] = useState<Map<string, string>>(new Map())
   useTitle(m?.n)
+  const inCompare = useStore((s) => (s.settings.compare ?? []).includes(id))
+  const toggleCompare = () => {
+    const c = getState().settings.compare ?? []
+    setSettings({ compare: c.includes(id) ? c.filter((x) => x !== id) : [...c, id].slice(-3) })
+  }
 
   useEffect(() => {
     let alive = true
@@ -104,6 +109,12 @@ export function ModelPage({ id }: { id: string }) {
                 <Calculator size={16} /> {tx('Import durchrechnen', 'Calculate import')}
               </button>
             )}
+            <button className={'btn' + (inCompare ? ' on' : '')} onClick={toggleCompare} aria-pressed={inCompare}>
+              <GitCompareArrows size={16} /> {inCompare ? tx('Im Vergleich', 'In comparison') : tx('Vergleichen', 'Compare')}
+            </button>
+            <a className="btn" href={href('drive')}>
+              <RouteIcon size={16} /> {tx('Straßen dafür', 'Roads for it')}
+            </a>
           </div>
         </div>
         {shots[0] && <p className="mag-credit">{<Credit p={shots[0]} />}</p>}
