@@ -179,7 +179,6 @@ main.w-import > section.section:nth-of-type(4n+2) { background-color: var(--band
 .phead.with-img .garage-more a { color: #fff; }
 
 /* ---------- Startseite, schlicht ---------- */
-.hx { min-height: min(84svh, 860px); }
 .home-areas { padding-top: 40px !important; }
 .areas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .area-tile { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 24px; overflow: hidden; color: #fff; text-decoration: none; background: var(--deep-carbon); box-shadow: var(--shadow); isolation: isolate; }
