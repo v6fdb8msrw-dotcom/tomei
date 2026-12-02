@@ -18,6 +18,7 @@ import { addVehicle, useStore } from '../store/store.ts'
 import { VEHICLE_STATUS } from '../store/schema.ts'
 import { loadCatalogue, suggest, type CarModel } from '../components/ModelFinder.tsx'
 import { DIR_COUNTRY } from '../data/directory.ts'
+import { FeatureRail } from '../components/FeatureRail.tsx'
 
 // Weltweit: Straßen und Autos aus Europa, Amerika, Asien und Ozeanien
 const SLIDES = [
@@ -465,6 +466,7 @@ export function Home() {
   return (
     <div className="home">
       <Hero />
+      <FeatureRail />
       <Worlds />
       <DreamCar />
       <Roads />

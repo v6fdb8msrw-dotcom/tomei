@@ -221,3 +221,20 @@ main.w-import > section.section:nth-of-type(4n+2) { background-color: var(--band
 .car-trips h3 { margin: 12px 0 0; font-size: 22px; letter-spacing: -.02em; }
 .car-trip-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .car-trip-list a { display: grid; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); color: var(--text); text-decoration: none; }
+
+/* Funktionen als Bildreihe */
+.frail-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.frail-head h2 { margin: 0; font-size: clamp(26px, 3.2vw, 40px); letter-spacing: -.035em; }
+.frail-arrows { display: flex; gap: 8px; }
+.frail-arrows .icon-btn { width: 40px; height: 40px; background: var(--surface); box-shadow: var(--shadow); }
+.frail-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(210px, 240px); gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 0 14px; scrollbar-width: none; }
+.frail-row::-webkit-scrollbar { display: none; }
+.frail-card { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; color: #fff; text-decoration: none; scroll-snap-align: start; background: var(--deep-carbon); box-shadow: var(--shadow); isolation: isolate; }
+.frail-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform 1s var(--ease); }
+.frail-card:hover img { transform: scale(1.06); }
+.frail-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(25 28 29 / 0%) 40%, rgb(25 28 29 / 82%) 100%); }
+.frail-text { position: absolute; left: 16px; right: 16px; bottom: 16px; display: grid; gap: 3px; }
+.frail-text small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.frail-text b { font-family: var(--display); font-size: 21px; letter-spacing: -.02em; line-height: 1.1; }
+.frail-text span { font-size: 13.5px; line-height: 1.35; opacity: .9; }
+@media (max-width: 760px) { .frail-arrows { display: none; } .frail-row { grid-auto-columns: 58%; margin-right: -16px; padding-right: 16px; } }
